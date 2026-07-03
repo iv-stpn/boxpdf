@@ -1,5 +1,6 @@
 import type { PDFFont } from "pdf-lib";
 import type { Align, CrossAxis, Node, RGB } from "./types.js";
+import { edges } from "./types.js";
 import { fontLineHeight, fontLineMetrics, fontXHeight, measureTextSpaced } from "./text.js";
 import { measure } from "./measure.js";
 
@@ -362,11 +363,8 @@ function floatInsets(floats: ParagraphFloatLayout[], y: number, lineHeight: numb
   return { left, right };
 }
 
-function edgeValues(input: import("./types.js").EdgesInput | undefined): { top: number; right: number; bottom: number; left: number } {
-  if (input === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
-  if (typeof input === "number") return { top: input, right: input, bottom: input, left: input };
-  return { top: input.top ?? 0, right: input.right ?? 0, bottom: input.bottom ?? 0, left: input.left ?? 0 };
-}
+// Re-exported from types.js for consistency with the rest of the codebase.
+const edgeValues = edges;
 
 function measureInlineRun(run: InlineNodeRun): { width: number; height: number } {
   const measured = measure(run.node, run.width ?? Number.POSITIVE_INFINITY);
