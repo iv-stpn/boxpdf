@@ -23,6 +23,11 @@ import {
   PDFObjectStream,
   PDFCrossRefStream
 } from "pdf-lib";
+
+/** Type guard for PDFRef objects (pdf-lib's indirect reference type). */
+function isPDFRef(value: unknown): value is PDFRef {
+  return value instanceof PDFRef;
+}
 import { measure } from "./measure.js";
 import { render } from "./render.js";
 import { edges, type EdgesInput, type Node } from "./types.js";
@@ -116,13 +121,16 @@ export async function streamFlow(
   // Identify the two refs that mutate during streaming and must be
   // written LAST, not now. Everything else in the foundation snapshot is
   // stable (fonts, images already embedded).
-  const catalogRef = ctx.trailerInfo.Root as PDFRef;
-  const pagesDictRef = pdf.catalog.get(PDFName.of("Pages")) as PDFRef;
+  const catalogRoot = ctx.trailerInfo.Root;
+  if (!isPDFRef(catalogRoot)) throw new Error("PDF catalog root ref is missing");
+  const catalogRef = catalogRoot;
+  const pagesDictRef = pdf.catalog.get(PDFName.of("Pages"));
+  if (!isPDFRef(pagesDictRef)) throw new Error("PDF pages dict ref is invalid");
   const deferredKeys = new Set<string>([refKey(catalogRef), refKey(pagesDictRef)]);
 
   // Foundation snapshot — anything currently in the context that isn't
   // /Pages or /Catalog is a stable resource to be written now.
-  const initialEntries = ctx.enumerateIndirectObjects() as [PDFRef, PDFObject][];
+  const initialEntries = ctx.enumerateIndirectObjects();
   const initialKeys = new Set(initialEntries.map(([r]) => refKey(r)));
   const handledKeys = new Set<string>(); // refs we've already written OR queued in the buffer
 
@@ -192,7 +200,7 @@ export async function streamFlow(
     if (compressibleBuffer.length === 0) return;
     const chunk = compressibleBuffer.slice();
     compressibleBuffer.length = 0;
-    const objStmRef = ctx.nextRef() as PDFRef;
+    const objStmRef = ctx.nextRef();
     const objStm = PDFObjectStream.withContextAndObjects(ctx, chunk, true);
     for (let i = 0; i < chunk.length; i++) {
       const [r] = chunk[i]!;
@@ -287,7 +295,7 @@ export async function streamFlow(
       // page-local (a font, image XObject, etc.), it means the caller
       // embedded a resource after streamFlow started — throw with a
       // pointer to the contract.
-      const after = ctx.enumerateIndirectObjects() as [PDFRef, PDFObject][];
+      const after = ctx.enumerateIndirectObjects();
       for (const [ref, obj] of after) {
         const key = refKey(ref);
         if (handledKeys.has(key)) continue;
@@ -331,7 +339,7 @@ export async function streamFlow(
 
     // 4. Catch up on any newly-registered refs (e.g. annotations added
     //    after the last drawText). serializeRef de-dupes via handledKeys.
-    const finalSweep = ctx.enumerateIndirectObjects() as [PDFRef, PDFObject][];
+    const finalSweep = ctx.enumerateIndirectObjects();
     for (const [ref, obj] of finalSweep) {
       await serializeRef(ref, obj);
     }
@@ -346,7 +354,7 @@ export async function streamFlow(
     if (catalogDict) await writeObject(catalogRef, catalogDict, true, false);
 
     // 7. Build + write the cross-reference stream itself.
-    const xrefStreamRef = ctx.nextRef() as PDFRef;
+    const xrefStreamRef = ctx.nextRef();
     const xrefOffset = offset;
     xrefEntries.push({
       kind: "uncompressed",
@@ -388,7 +396,7 @@ export async function streamFlow(
     return { pageCount };
   } catch (err) {
     try {
-      await writer.abort(err as Error);
+      await writer.abort(err instanceof Error ? err : new Error(String(err)));
     } catch {
       /* writer may already be in errored state */
     }
@@ -428,10 +436,8 @@ export function nodeAdapter(
     },
     abort(reason: unknown): Promise<void> {
       return new Promise<void>((resolve) => {
-        const w = writable as NodeJS.WritableStream & {
-          destroy?: (err?: Error) => void;
-        };
-        if (w.destroy) w.destroy(reason instanceof Error ? reason : new Error(String(reason)));
+        const destroy = (writable as { destroy?: (err?: Error) => void }).destroy;
+        if (destroy) destroy(reason instanceof Error ? reason : new Error(String(reason)));
         resolve();
       });
     }
@@ -450,7 +456,7 @@ function applyMetadata(pdf: PDFDocument, options: DocumentMetadata): void {
 }
 
 function throwingCtx(pageNumber: number): StreamPageContext {
-  return new Proxy({ pageNumber } as StreamPageContext, {
+  return new Proxy({ pageNumber } satisfies StreamPageContext, {
     get(target, prop, receiver) {
       if (prop === "totalPages") {
         throw new Error(

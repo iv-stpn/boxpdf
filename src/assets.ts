@@ -1,5 +1,102 @@
 import { StandardFonts, type PDFDocument, type PDFFont, type PDFImage } from "pdf-lib";
 
+/** Path objects returned by glyphs — vector outlines for each glyph. */
+interface FontPath {
+  bbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  cbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  quadraticCurveTo(cpx: number, cpy: number, x: number, y: number): void;
+  bezierCurveTo(cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number): void;
+  closePath(): void;
+  toFunction(): Function;
+  toSVG(): string;
+}
+
+/** Glyph objects — represent a single glyph in the font. */
+interface FontGlyph {
+  id: number;
+  codePoints: number[];
+  path: FontPath;
+  bbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  cbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  advanceWidth: number;
+  layers: unknown[];
+  render(context: unknown, size: number): void;
+  getImageForSize(size: number): Uint8Array;
+}
+
+/** A map of OpenType / AAT features. */
+type FontFeatures = Record<string, boolean | undefined>;
+
+/** A run of glyphs and positions returned by layout(). */
+interface FontGlyphRun {
+  glyphs: FontGlyph[];
+  positions: { xAdvance: number; yAdvance: number; xOffset: number; yOffset: number }[];
+  script: string;
+  language: string | null;
+  direction: "ltr" | "rtl" | null;
+  features: object;
+  advanceWidth: number;
+  advanceHeight: number;
+  bbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+}
+
+/** SubsetStream for font subsetting. */
+interface FontSubsetStream {
+  on(eventType: "data" | "end", callback: (data: Uint8Array) => unknown): FontSubsetStream;
+}
+
+/** Subset object for font subsetting. */
+interface FontSubset {
+  includeGlyph(glyph: number | FontGlyph): number;
+  encodeStream(): FontSubsetStream;
+}
+
+/** Full fontkit Font interface matching pdf-lib's definition. */
+interface Font {
+  postscriptName: string | null;
+  fullName: string | null;
+  familyName: string | null;
+  subfamilyName: string | null;
+  copyright: string | null;
+  version: string | null;
+  unitsPerEm: number;
+  ascent: number;
+  descent: number;
+  lineGap: number;
+  underlinePosition: number;
+  underlineThickness: number;
+  italicAngle: number;
+  capHeight: number;
+  xHeight: number;
+  bbox: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  numGlyphs: number;
+  characterSet: number[];
+  availableFeatures: string[];
+  cff: unknown;
+  ["OS/2"]: { sFamilyClass: number };
+  head: { macStyle: { italic: boolean } };
+  post: { isFixedPitch: boolean };
+  glyphForCodePoint(codePoint: number): FontGlyph;
+  hasGlyphForCodePoint(codePoint: number): boolean;
+  glyphsForString(str: string): FontGlyph[];
+  widthOfGlyph(glyphId: number): number;
+  layout(str: string, features?: FontFeatures | string[]): FontGlyphRun;
+  getGlyph(glyphId: number, codePoints?: number[]): FontGlyph;
+  createSubset(): FontSubset;
+}
+
+/** Type of the fontkit module registered with pdf-lib. */
+interface FontkitInstance {
+  create(buffer: Uint8Array, postscriptName?: string): Font;
+}
+
+/** Type guard for pdf-lib's Fontkit interface. */
+function isFontkitInstance(value: unknown): value is FontkitInstance {
+  return typeof value === "object" && value !== null && "create" in value && typeof (value as Record<string, unknown>).create === "function";
+}
+
 export type AssetSource = string | Uint8Array | ArrayBuffer;
 
 /** The four faces of one of pdf-lib's built-in (zero-dependency) font families. */
@@ -175,9 +272,10 @@ export async function loadFont(
   // Custom fonts require fontkit; dynamic-imported so it only loads when this
   // helper is actually called (keeps the core bundle slim for users who only
   // use the built-in StandardFonts).
-  const fontkitMod = (await import("@pdf-lib/fontkit")) as unknown as { default?: unknown };
-  const fontkit = fontkitMod.default ?? fontkitMod;
-  pdf.registerFontkit(fontkit as Parameters<typeof pdf.registerFontkit>[0]);
+  const fontkitMod = (await import("@pdf-lib/fontkit")) as { default?: unknown };
+  const rawFontkit = fontkitMod.default ?? fontkitMod;
+  if (!isFontkitInstance(rawFontkit)) throw new Error("@pdf-lib/fontkit module is missing create method");
+  pdf.registerFontkit(rawFontkit);
   return pdf.embedFont(bytes, { subset: options.subset ?? true, features: options.features });
 }
 

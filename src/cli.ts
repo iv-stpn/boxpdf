@@ -21,6 +21,12 @@ interface JsonRpcRequest {
   params?: unknown;
 }
 
+function isJsonRpcRequest(value: unknown): value is JsonRpcRequest {
+  if (typeof value !== "object" || value === null) return false;
+  const obj = value as Record<string, unknown>;
+  return typeof obj.jsonrpc === "string" && obj.jsonrpc === "2.0";
+}
+
 interface Resource {
   uri: string;
   name: string;
@@ -280,7 +286,9 @@ function startMcpServer(): void {
   rl.on("line", (line) => {
     if (!line.trim()) return;
     try {
-      handleMcpMessage(JSON.parse(line) as JsonRpcRequest);
+      const parsed = JSON.parse(line);
+      if (!isJsonRpcRequest(parsed)) throw new Error("Invalid JSON-RPC request");
+      handleMcpMessage(parsed);
     } catch (err) {
       error(undefined, -32700, "Parse error", err instanceof Error ? err.message : String(err));
     }
