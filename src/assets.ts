@@ -388,9 +388,10 @@ export async function loadFont(
     }
   }
 
-  // Build a cache key from bytes + embed options.
+  // Build a cache key from bytes + embed options + axis values.
   const featureKey = options.features ? JSON.stringify(options.features) : "";
-  const cacheKey = `${hashBytes(bytes)}|${embedOptions.customName ?? ""}|${embedOptions.subset ?? true}|${featureKey}`;
+  const axisKey = [options.weight, options.width, options.slant].join(",");
+  const cacheKey = `${hashBytes(bytes)}|${embedOptions.customName ?? ""}|${embedOptions.subset ?? true}|${featureKey}|${axisKey}`;
   const cached = getCachedFont(pdf, cacheKey);
   if (cached) return cached;
 
