@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>boxpdf · open-source HTML and declarative PDF generation</title>
+<meta name="description" content="Open-source HTML-to-PDF and declarative PDF layout for JavaScript runtimes. Render Tailwind HTML or box-layout primitives without WASM, headless Chrome, or React." />
+<link rel="icon" href="./boxpdf-mark.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="./boxpdf-mark.svg" />
+<link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<header class="site">
+  <a class="brand" href="./"><img src="./boxpdf-mark.svg" alt="" />boxpdf</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#tailwind">Tailwind</a>
+    <a href="#themes">Themes</a>
+    <a href="#templates">Templates</a>
+    <a href="#memory">Memory</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/earonesty/boxpdf" target="_blank" rel="noopener">GitHub</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">Open-source HTML-to-PDF for JavaScript runtimes</p>
+    <h1>Render HTML or code<br /><span class="muted">into PDFs that run anywhere.</span></h1>
+    <p class="lede">
+      <strong>boxpdf</strong> is a tiny OSS toolkit for server-side PDF generation:
+      render document-style <strong>HTML + Tailwind CSS</strong> with <code>boxpdf-html</code>,
+      or build layouts directly with a flexbox-lite DSL over
+      <a href="https://pdf-lib.js.org/" target="_blank" rel="noopener">pdf-lib</a>. Runs in
+      <strong>Node</strong>, <strong>Cloudflare Workers</strong>, <strong>Deno</strong>,
+      and the <strong>browser</strong>. No WASM. No headless browser. No React.
+    </p>
+    <div class="hero-pills" aria-label="boxpdf launch highlights">
+      <span>HTML + Tailwind input</span>
+      <span>MIT open source</span>
+      <span>Edge-ready PDFs</span>
+      <span>Streaming output</span>
+    </div>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="#install">Install</a>
+      <a class="btn btn-secondary" href="#tailwind">See HTML rendering</a>
+      <a class="btn btn-secondary" href="#templates">See templates</a>
+      <a class="btn btn-ghost" href="https://github.com/earonesty/boxpdf" target="_blank" rel="noopener">GitHub →</a>
+    </div>
+    <pre class="hero-code"><code>import &#123; cleanTheme, hline, hstack, renderFlow, text, vstack &#125; from "boxpdf";
+import &#123; PDFDocument, StandardFonts &#125; from "pdf-lib";
+
+const pdf = await PDFDocument.create();
+const font = await pdf.embedFont(StandardFonts.Helvetica);
+const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+const theme = cleanTheme(font, bold);
+
+await renderFlow(pdf, [
+  vstack(&#123; gap: 8 &#125;,
+    text("Receipt #18472", theme.type.h1),
+    text("May 14, 2026",     theme.type.caption)
+  ),
+  hline(theme.hr),
+  hstack(&#123; gap: 16 &#125;,
+    text("Wool socks",   theme.type.body),
+    text("$28.00",        &#123; ...theme.type.body, font: bold, align: "right", width: 80 &#125;)
+  )
+]);
+
+const bytes = await pdf.save(); // -&gt; Uint8Array</code></pre>
+  </section>
+
+  <section id="features" class="block">
+    <h2>What's in the box</h2>
+    <div class="feature-grid">
+      <div class="feature">
+        <h3>Runs at the edge</h3>
+        <p>Works on Cloudflare Workers without <code>nodejs_compat</code> or any WASM flag. Verified end-to-end with embedded Inter.</p>
+      </div>
+      <div class="feature">
+        <h3>Flex-ish layout, no coordinates</h3>
+        <p><code>vstack</code> / <code>hstack</code> with <code>padding</code>, <code>margin</code>, <code>gap</code>, <code>justify</code>, <code>align</code>, <code>grow</code>, <code>shrink</code>. Real word-wrapping and ellipsis.</p>
+      </div>
+      <div class="feature">
+        <h3>Streaming output</h3>
+        <p><code>streamFlow</code> emits bytes to a <code>WritableStream</code> as each page closes. Peak heap stays flat at any page count. A 1000-page report uses 5× less memory than <code>renderFlow + pdf.save()</code>.</p>
+      </div>
+      <div class="feature">
+        <h3>Four named themes</h3>
+        <p>Drop-in <code>cleanTheme</code>, <code>stripeTheme</code>, <code>editorialTheme</code>, <code>brutalistTheme</code>. Same code restyles every template.</p>
+      </div>
+      <div class="feature">
+        <h3>Multi-page flow</h3>
+        <p><code>renderFlow</code> paginates with atomic children. <code>keepTogether</code> bundles widows. Page headers and footers with <code>&#123; pageNumber, totalPages &#125;</code> built in.</p>
+      </div>
+      <div class="feature">
+        <h3>Bring your own fonts</h3>
+        <p>Optional <code>boxpdf/inter</code> ships subsetted Inter (82 KB / weight). <code>loadFont(pdf, source)</code> and the <code>boxpdf font add</code> CLI bundle any TTF as base64.</p>
+      </div>
+      <div class="feature">
+        <h3>Hyperlinks, decorations, metadata</h3>
+        <p><code>link(&#123; href &#125;, ...)</code>, underline, strikethrough, <code>title</code> / <code>author</code> / <code>subject</code> as renderFlow options.</p>
+      </div>
+      <div class="feature">
+        <h3>Debug overlay</h3>
+        <p><code>renderFlow(pdf, nodes, &#123; debug: true &#125;)</code> outlines every content and margin box in red and orange. Trace layouts visually.</p>
+      </div>
+      <div class="feature">
+        <h3>Tiny, tree-shakable</h3>
+        <p>Core is &lt;7 KB minified. <code>boxpdf/inter</code> and <code>@pdf-lib/fontkit</code> only load when you use them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tailwind" class="block">
+    <h2>HTML and Tailwind to PDF</h2>
+    <p class="block-lede">
+      <code>boxpdf-html</code> is the open-source HTML renderer for boxpdf. It turns document-style HTML and generated Tailwind CSS into boxpdf primitives, so you can ship PDF output without a browser runtime.
+    </p>
+    <div class="tailwind-example">
+      <pre><code>&lt;div class="p-6 bg-[#f8fafc] text-gray-900"&gt;
+  &lt;div class="max-w-[520px] rounded-[10px] border bg-white p-5 shadow-sm"&gt;
+    &lt;div class="grid grid-cols-[1fr_2fr] gap-x-4 gap-y-3"&gt;
+      &lt;div class="rounded-md border border-blue-200 bg-blue-50 p-3"&gt;
+        &lt;p class="text-xs font-semibold uppercase tracking-wide text-blue-700"&gt;Status&lt;/p&gt;
+        &lt;p class="mt-1 text-sm font-bold"&gt;Paid&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class="rounded-md border border-gray-200 p-3"&gt;
+        &lt;p class="text-xs font-semibold uppercase tracking-wide text-gray-600"&gt;Notes&lt;/p&gt;
+        &lt;p class="mt-1 text-sm leading-5"&gt;Two fraction column wraps later.&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class="mt-4 flex items-center justify-between rounded-md bg-gray-900 px-4 py-3 text-white"&gt;
+      &lt;span class="text-sm font-semibold"&gt;Amount due&lt;/span&gt;
+      &lt;span class="text-xl font-bold leading-none"&gt;$1,250.00&lt;/span&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</code></pre>
+      <figure class="template-card">
+        <a href="./gallery/pdf/tailwind-utilities.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/tailwind-utilities-1.png" alt="Tailwind utility HTML rendered by boxpdf-html" />
+        </a>
+        <figcaption>
+          <strong>Tailwind utilities</strong>
+          <span class="muted">generated utilities · grid · flex · arbitrary values</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/tree/main/html/fixtures" target="_blank" rel="noopener">html/fixtures</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="themes" class="block">
+    <h2>Four named themes</h2>
+    <p class="block-lede">Same layout code, four aesthetics. Swap the theme and every template restyles.</p>
+    <div class="theme-grid">
+      <figure class="theme-card">
+        <a href="./gallery/pdf/receipt-clean.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/receipt-clean-1.png" alt="Clean theme. Modern SaaS, soft borders, 8pt rounded corners" />
+        </a>
+        <figcaption>
+          <strong>cleanTheme</strong> <span class="muted">modern SaaS default</span>
+        </figcaption>
+      </figure>
+      <figure class="theme-card">
+        <a href="./gallery/pdf/receipt-stripe.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/receipt-stripe-1.png" alt="Stripe theme. Square corners, thin borders, monochrome with accent" />
+        </a>
+        <figcaption>
+          <strong>stripeTheme</strong> <span class="muted">square corners, thin borders, monochrome</span>
+        </figcaption>
+      </figure>
+      <figure class="theme-card">
+        <a href="./gallery/pdf/receipt-editorial.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/receipt-editorial-1.png" alt="Editorial theme. Times serif, warm cream, italic captions" />
+        </a>
+        <figcaption>
+          <strong>editorialTheme</strong> <span class="muted">Times serif, generous leading</span>
+        </figcaption>
+      </figure>
+      <figure class="theme-card">
+        <a href="./gallery/pdf/receipt-brutalist.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/receipt-brutalist-1.png" alt="Brutalist theme. Courier monospace, 2pt solid black borders" />
+        </a>
+        <figcaption>
+          <strong>brutalistTheme</strong> <span class="muted">Courier monospace, 2pt black borders</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="templates" class="block">
+    <h2>Template gallery</h2>
+    <p class="block-lede">Production-ready documents in <code>templates/</code>. Copy a file, edit it for your data, ship it.</p>
+
+    <div class="template-grid">
+      <figure class="template-card">
+        <a href="./gallery/pdf/receipt.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/receipt-1.png" alt="Receipt template" />
+        </a>
+        <figcaption>
+          <strong>Receipt</strong>
+          <span class="muted">cleanTheme · 1 page</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/templates/receipt.ts" target="_blank" rel="noopener">templates/receipt.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/boarding-pass.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/boarding-pass-1.png" alt="Boarding pass template" />
+        </a>
+        <figcaption>
+          <strong>Boarding pass</strong>
+          <span class="muted">cleanTheme · 1 page</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/templates/boarding-pass.ts" target="_blank" rel="noopener">templates/boarding-pass.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/resume.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/resume-1.png" alt="Resume template" />
+        </a>
+        <figcaption>
+          <strong>Resume</strong>
+          <span class="muted">editorialTheme · 2 pages</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/templates/resume.ts" target="_blank" rel="noopener">templates/resume.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/order-confirmation.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/order-confirmation-1.png" alt="Order confirmation template" />
+        </a>
+        <figcaption>
+          <strong>Order confirmation</strong>
+          <span class="muted">cleanTheme · 1 page</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/templates/order-confirmation.ts" target="_blank" rel="noopener">templates/order-confirmation.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/certificate.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/certificate-1.png" alt="Certificate template" />
+        </a>
+        <figcaption>
+          <strong>Certificate</strong>
+          <span class="muted">editorialTheme · landscape</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/templates/certificate.ts" target="_blank" rel="noopener">templates/certificate.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/invoice.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/invoice-1.png" alt="Multi-page invoice with page headers and footers" />
+        </a>
+        <figcaption>
+          <strong>Invoice</strong>
+          <span class="muted">cleanTheme · 2 pages, header/footer, keepTogether</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/invoice.ts" target="_blank" rel="noopener">examples/invoice.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/itinerary.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/itinerary-1.png" alt="Travel itinerary with two flight bands" />
+        </a>
+        <figcaption>
+          <strong>Itinerary</strong>
+          <span class="muted">cleanTheme · two-band layout</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/itinerary.ts" target="_blank" rel="noopener">examples/itinerary.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/debug.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/debug-1.png" alt="Debug overlay with red content boxes and orange margin boxes" />
+        </a>
+        <figcaption>
+          <strong>Debug overlay demo</strong>
+          <span class="muted">cleanTheme · &#123; debug: true &#125;</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/debug.ts" target="_blank" rel="noopener">examples/debug.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/absolute-positioning.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/absolute-positioning-1.png" alt="Absolute positioning debug example with top-right stamp and nested overlay" />
+        </a>
+        <figcaption>
+          <strong>Absolute positioning</strong>
+          <span class="muted">debug overlay · position relative/absolute</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/absolute-positioning.ts" target="_blank" rel="noopener">examples/absolute-positioning.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/rich-content.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/rich-content-1.png" alt="Rich paragraph runs and styled table cells debug example" />
+        </a>
+        <figcaption>
+          <strong>Rich content</strong>
+          <span class="muted">paragraph runs · styled table cells</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/rich-content.ts" target="_blank" rel="noopener">examples/rich-content.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/hanging-indent.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/hanging-indent-1.png" alt="Hanging indent paragraph example" />
+        </a>
+        <figcaption>
+          <strong>Hanging indent</strong>
+          <span class="muted">paragraph paddingLeft · negative textIndent</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/hanging-indent.ts" target="_blank" rel="noopener">examples/hanging-indent.ts</a>
+        </figcaption>
+      </figure>
+      <figure class="template-card">
+        <a href="./gallery/pdf/overflow-clipping.pdf" target="_blank" rel="noopener">
+          <img src="./gallery/png/overflow-clipping-1.png" alt="Overflow clipping with absolute overlay and background image" />
+        </a>
+        <figcaption>
+          <strong>Overflow clipping</strong>
+          <span class="muted">overflow hidden · backgroundImage · imageFit</span>
+          <a class="source" href="https://github.com/earonesty/boxpdf/blob/main/examples/overflow-clipping.ts" target="_blank" rel="noopener">examples/overflow-clipping.ts</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="install" class="block">
+    <h2>Install</h2>
+    <pre><code>npm install boxpdf pdf-lib</code></pre>
+    <p class="block-lede">
+      <code>pdf-lib</code> is a peer dependency. If you want custom-font embedding (incl. <code>boxpdf/inter</code>), <code>@pdf-lib/fontkit</code> comes along for the ride and is lazy-loaded only when you embed a non-standard font.
+    </p>
+    <h3>Cloudflare Workers</h3>
+    <p>Both the core and the <code>boxpdf/inter</code> subpath are verified to run on Cloudflare Workers without <code>nodejs_compat</code> or any WASM flag. Drop it into a worker handler:</p>
+    <pre><code>import &#123; Hono &#125; from "hono";
+import &#123; PDFDocument, StandardFonts &#125; from "pdf-lib";
+import &#123; cleanTheme, renderFlow, text, vstack &#125; from "boxpdf";
+
+const app = new Hono();
+
+app.get("/receipt.pdf", async (c) =&gt; &#123;
+  const pdf  = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const t    = cleanTheme(font, bold);
+  await renderFlow(pdf, [
+    text("Thanks!", t.type.h1),
+    text("This PDF was generated at the edge.", t.type.body)
+  ]);
+  const bytes = await pdf.save();
+  return new Response(bytes, &#123; headers: &#123; "content-type": "application/pdf" &#125; &#125;);
+&#125;);
+
+export default app;</code></pre>
+  </section>
+
+  <section id="why" class="block">
+    <h2>How it compares</h2>
+    <table class="compare">
+      <thead>
+        <tr><th></th><th>boxpdf</th><th>pdf-lib</th><th>@react-pdf/renderer</th><th>jsPDF</th></tr>
+      </thead>
+      <tbody>
+        <tr><th>Declarative layout</th><td>✓</td><td>✗</td><td>✓ (JSX)</td><td>✗</td></tr>
+        <tr><th>Cloudflare Workers</th><td>✓</td><td>✓</td><td>✗ (fontkit WASM)</td><td>partial</td></tr>
+        <tr><th>Streaming output</th><td>✓ <code>streamFlow</code> (Web Writable, bounded memory)</td><td>✗</td><td>Node only</td><td>✗</td></tr>
+        <tr><th>Custom fonts</th><td>✓ via fontkit (lazy)</td><td>✓ via fontkit</td><td>✓</td><td>limited</td></tr>
+        <tr><th>Core bundle</th><td>~7 KB gz</td><td>~250 KB gz</td><td>~250 KB gz</td><td>~80 KB gz</td></tr>
+        <tr><th>JSX runtime conflict</th><td>none</td><td>n/a</td><td>requires React</td><td>n/a</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">Sizes are approximate. Measure yourself.</p>
+  </section>
+
+  <section id="memory" class="block">
+    <h2>Memory bench</h2>
+    <p class="block-lede">Peak heap during render. 50 lines of text per page. Each measurement runs in its own subprocess. <code>@react-pdf/renderer</code> uses Standard Helvetica (no font embedding) to match the boxpdf paths.</p>
+    <p><img src="./design/peak-heap.svg" alt="Peak heap during render across page counts for streamFlow, renderFlow, and @react-pdf/renderer" style="max-width: 100%; height: auto;" /></p>
+    <table class="compare">
+      <thead>
+        <tr><th>Pages</th><th>streamFlow</th><th>renderFlow</th><th>@react-pdf/renderer</th><th>Output</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>50</td><td>12.8 MB</td><td>31.7 MB</td><td>160.8 MB</td><td>70 KB</td></tr>
+        <tr><td>250</td><td>15.4 MB</td><td>91.1 MB</td><td>643.1 MB</td><td>347 KB</td></tr>
+        <tr><td>500</td><td>18.7 MB</td><td>120.8 MB</td><td>1,219.9 MB</td><td>693 KB</td></tr>
+        <tr><td>1000</td><td>25.4 MB</td><td>219.6 MB</td><td>2,292.6 MB</td><td>1.4 MB</td></tr>
+      </tbody>
+    </table>
+    <p class="footnote">Bench source: <a href="https://github.com/earonesty/boxpdf/blob/main/scripts/bench-memory.ts" target="_blank" rel="noopener">scripts/bench-memory.ts</a>. Design doc: <a href="https://github.com/earonesty/boxpdf/blob/main/docs/design/streaming.md" target="_blank" rel="noopener">docs/design/streaming.md</a>.</p>
+  </section>
+
+  <section id="roadmap" class="block">
+    <h2>Current surface</h2>
+    <ul class="roadmap">
+      <li class="done">✓ Box layout DSL: vstack, hstack, text, image, hline, vline, spacer, flex, keepTogether</li>
+      <li class="done">✓ Padding, margin, background, backgroundImage, borders, per-side borders, borderRadius, overflow clipping, flex-grow, justify, align</li>
+      <li class="done">✓ Flex-shrink with whitespace-only wrapping (opt in to mid-word break or ellipsis)</li>
+      <li class="done">✓ Word-wrap, no-wrap, hard breaks, ellipsis, multi-line text with maxLines</li>
+      <li class="done">✓ Rich paragraphs with mixed runs, links, inline replaced nodes, hanging indents, and paragraph floats</li>
+      <li class="done">✓ Themes: clean, stripe, editorial, brutalist</li>
+      <li class="done">✓ Multi-page flow with header, footer, PageContext, stack fragmentation, and table row fragmentation</li>
+      <li class="done">✓ Links (PDF annotations), text decorations, document metadata</li>
+      <li class="done">✓ <code>loadFont</code> (URL, bytes, base64, data URL), <code>embedInter</code>, <code>loadImage</code> helpers</li>
+      <li class="done">✓ <code>boxpdf font add</code> CLI bundles any TTF as base64 bytes for <code>loadFont</code></li>
+      <li class="done">✓ Tabular numerals on Inter for money columns (<code>embedInter(pdf, &#123; tabularFigures: true &#125;)</code>)</li>
+      <li class="done">✓ First-class <code>table()</code> primitive with styled cells, colSpan, valign, border collapse, and repeated headers</li>
+      <li class="done">✓ <code>svgPath()</code>, <code>imageFit()</code>, <code>aspectRatio()</code>, debug overlay, formatCurrency, defineStyles</li>
+      <li class="done">✓ CSS-like absolute positioning with paired-edge stretch and <code>zIndex</code></li>
+      <li class="done">✓ Optional renderFlow profiling hooks for diagnosing layout measurement costs</li>
+      <li class="done">✓ Verified end-to-end on Cloudflare Workers (core and Inter path)</li>
+      <li class="done">✓ Streaming page-at-a-time output via <code>streamFlow</code>. Peak heap stays flat at any page count.</li>
+    </ul>
+  </section>
+
+  <footer class="site-footer">
+    <p>
+      boxpdf is MIT-licensed and built by <a href="https://github.com/earonesty" target="_blank" rel="noopener">Erik Aronesty</a>.
+      Source: <a href="https://github.com/earonesty/boxpdf" target="_blank" rel="noopener">github.com/earonesty/boxpdf</a>.
+      Issues, PRs, and named-theme ideas welcome.
+    </p>
+  </footer>
+</main>
+</body>
+</html>

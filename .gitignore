@@ -1,0 +1,14 @@
+node_modules
+dist
+coverage
+*.log
+.DS_Store
+.idea
+.vscode
+fixtures/*.pdf
+fixtures/png
+!fixtures/.gitkeep
+examples/*.pdf
+out/
+boxpdf-*.tgz
+/html/
