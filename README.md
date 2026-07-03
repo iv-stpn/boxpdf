@@ -72,6 +72,9 @@ npm install boxpdf pdf-lib
 - Streaming generation for memory-bounded output.
 - PDF link annotations, text decorations, document metadata.
 - ~7 KB minified core. Custom fonts pull in `@pdf-lib/fontkit` only when you call `loadFont` or `embedInter`.
+- WOFF and WOFF2 font formats are auto-decompressed to raw TTF before embedding.
+- Variable font axis selection (`weight`, `width`, `slant`) for fine-grained face control.
+- Automatic font caching — duplicate embeddings within the same PDF are deduplicated.
 
 ## Templates
 
@@ -167,7 +170,7 @@ Pass `{ debug: true }` to outline content boxes in red and margin boxes in orang
 ### Helpers
 
 - `standardFonts(pdf, family?)`. Embed a built-in pdf-lib family (`"helvetica"` default, `"times"`, `"courier"`) and get `{ font, bold, italic, boldItalic }` back — ready to drop into any theme. No bytes embedded.
-- `loadFont(pdf, source, options?)`. Embed a TTF from URL, bytes, base64, or data URL.
+- `loadFont(pdf, source, options?)`. Embed a TTF/OTF/WOFF/WOFF2 from URL, bytes, base64, or data URL. Options: `{ subset, features, weight, width, slant }`.
 - `loadImage(pdf, source)`. Embed a PNG or JPEG (auto-detected).
 - `aspectRatio(ratio, { width })` / `aspectRatio(ratio, { height })`. Derive the missing dimension for fixed-ratio boxes or images.
 - `formatCurrency(n, { currency, locale })`. `Intl.NumberFormat` wrapper.
@@ -207,7 +210,11 @@ const font = await loadFont(pdf, inter);
 const bold = await loadFont(pdf, interBold);
 ```
 
-`boxpdf/inter` re-exports the same Inter subset as raw base64 strings (`inter`, `interBold`, `interItalic`) and as `embedInter(pdf, { italic?, tabularFigures? })`.
+`boxpdf/inter` re-exports the same Inter subset as raw base64 strings (`inter`, `interBold`, `interItalic`) and as `embedInter(pdf, { italic?, tabularFigures? })`. Inter is a variable font — you can also load it with axis values:
+
+```ts
+const interLight = await loadFont(pdf, inter, { weight: 300 });
+```
 
 Importing `boxpdf/inter` loads ~325 KB of font bytes plus `@pdf-lib/fontkit`. The subpath isn't loaded otherwise.
 
@@ -236,7 +243,47 @@ const brand = await loadFont(pdf, "https://example.com/Acme-Regular.ttf");
 
 The full TTF gets fetched and subsetted at embed time. On Cloudflare Workers with a warm cache this is fast (~5-15 ms). On a cold cache or in Node you pay the full fetch each time.
 
-`loadFont` accepts the same `{ subset?: boolean; features?: { tnum: true } }` options regardless of the source. Use `features: { tnum: true }` to enable tabular numerals.
+### loadFont options
+
+`loadFont(pdf, source, options?)` accepts `{ subset?: boolean; features?: Record<string, boolean> }` regardless of the source.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `subset` | `boolean` | `true` | Reduce the font to only the glyphs used in the document. |
+| `features` | `Record<string, boolean>` | `{}` | OpenType feature toggles. `{ tnum: true }` enables tabular numerals for aligned columns. |
+| `weight` | `number` | — | Variable font weight axis (1–1000). Ignored for non-variable fonts. |
+| `width` | `number` | — | Variable font width axis (0–1000). Ignored for non-variable fonts. |
+| `slant` | `0 \| 1` | `0` | Variable font slant/italic axis. `0` = upright, `1` = italic. |
+
+**Variable fonts.** For fonts with variable axes (e.g., Inter variable, Roboto Flex), pass axis values to select a specific face:
+
+```ts
+const thickCondensed = await loadFont(pdf, interVariable, {
+  weight: 700,
+  width: 75,
+  slant: 1,
+});
+```
+
+**WOFF / WOFF2 support.** `loadFont` automatically decompresses WOFF (zlib) and WOFF2 (brotli) files to raw TTF before embedding:
+
+```ts
+// WOFF
+const font = await loadFont(pdf, "https://example.com/font.woff");
+// WOFF2
+const font2 = await loadFont(pdf, "https://example.com/font.woff2");
+```
+
+WOFF requires `zlib.inflateSync`; WOFF2 requires `brotli.decompress`. Both are available in Node and Bun. On edge runtimes, polyfills may be needed.
+
+**Font caching.** The same font bytes loaded multiple times into the same PDF document are automatically deduplicated — `loadFont` returns the cached `PDFFont` object on subsequent calls. Different options (subset, features, axis values) produce separate cache entries so each variant is embedded only once.
+
+```ts
+const font1 = await loadFont(pdf, inter);          // embeds
+const font2 = await loadFont(pdf, inter);          // returns cached copy
+const font3 = await loadFont(pdf, interBold);      // embeds (different bytes)
+const font4 = await loadFont(pdf, inter, { subset: false }); // embeds (different options)
+```
 
 ## Streaming output
 
