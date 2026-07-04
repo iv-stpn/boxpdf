@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PDFDocument } from "pdf-lib";
-import { embedInter } from "../src/inter.js";
+import { embedInter } from "../src/fonts/inter.js";
 
 describe("embedInter", () => {
   it("returns Regular + Bold by default", async () => {

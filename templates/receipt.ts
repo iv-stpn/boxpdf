@@ -14,7 +14,7 @@ import {
   vstack,
   type Node
 } from "../src/index.js";
-import { embedInter } from "../src/inter.js";
+import { embedInter } from "../src/fonts/inter.js";
 
 interface LineItem {
   name: string;

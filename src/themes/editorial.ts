@@ -1,6 +1,6 @@
 import type { PDFFont } from "pdf-lib";
 import { hex } from "../colors.js";
-import { resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
+import { defineTheme, resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
 
 /**
  * Classic book / magazine typography: serif body, warm off-white surface,
@@ -36,10 +36,7 @@ export function editorialTheme(
   const success = hex("#385c2b");
   const danger = hex("#8b1d1d");
 
-  return {
-    font,
-    bold,
-    italic,
+  return defineTheme({ font, bold, italic }, {
     colors: {
       ink,
       muted,
@@ -87,5 +84,5 @@ export function editorialTheme(
       borderRadius: 0
     },
     hr: { color: border, thickness: 0.75 }
-  };
+  });
 }

@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 import {
   formatCurrency,
   hex,
@@ -11,6 +11,7 @@ import {
   vstack,
   type Node
 } from "../src/index.js";
+import { embedTikTokSans } from "../src/fonts/tiktok-sans.js";
 
 interface LineItem { description: string; qty: number; unit: number }
 
@@ -25,8 +26,15 @@ const tax = subtotal * 0.0625;
 const total = subtotal + tax;
 
 const doc = await PDFDocument.create();
-const font = await doc.embedFont(StandardFonts.Helvetica);
-const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+// TikTok Sans, with tabular figures (OpenType `tnum`) for the numeric columns so
+// the qty / unit / amount digits line up — every digit gets the same advance
+// width. `font` / `bold` carry prose; `tabularFont` / `tabularBold` carry numbers.
+const { font, bold, tabularFont, tabularBold } = await embedTikTokSans(doc, {
+  tabularFigures: true
+});
+if (!tabularFont || !tabularBold) {
+  throw new Error("TikTok Sans tabular figures unavailable");
+}
 
 const ink = hex("#15171a");
 const muted = hex("#6b7280");
@@ -57,18 +65,19 @@ const tableHeader = vstack(
 const itemRow = (item: LineItem): Node =>
   row([
     text(item.description, { size: 10, font, color: ink, width: DESC_W, margin: { top: 4, bottom: 4 } }),
-    text(String(item.qty), { size: 10, font, color: ink, align: "right", width: QTY_W, margin: { top: 4, bottom: 4 } }),
-    text(formatCurrency(item.unit), { size: 10, font, color: ink, align: "right", width: UNIT_W, margin: { top: 4, bottom: 4 } }),
-    text(formatCurrency(item.qty * item.unit), { size: 10, font, color: ink, align: "right", width: AMT_W, margin: { top: 4, bottom: 4 } })
+    text(String(item.qty), { size: 10, font: tabularFont, color: ink, align: "right", width: QTY_W, margin: { top: 4, bottom: 4 } }),
+    text(formatCurrency(item.unit), { size: 10, font: tabularFont, color: ink, align: "right", width: UNIT_W, margin: { top: 4, bottom: 4 } }),
+    text(formatCurrency(item.qty * item.unit), { size: 10, font: tabularFont, color: ink, align: "right", width: AMT_W, margin: { top: 4, bottom: 4 } })
   ]);
 
 const totalRow = (label: string, amount: number, isBold = false): Node => {
   const f = isBold ? bold : font;
+  const nf = isBold ? tabularBold : tabularFont;
   return row([
     text("", { size: 10, font, width: DESC_W }),
     text("", { size: 10, font, width: QTY_W }),
     text(label, { size: 10, font: f, color: ink, align: "right", width: UNIT_W }),
-    text(formatCurrency(amount), { size: 10, font: f, color: ink, align: "right", width: AMT_W })
+    text(formatCurrency(amount), { size: 10, font: nf, color: ink, align: "right", width: AMT_W })
   ]);
 };
 

@@ -97,6 +97,22 @@ export interface ThemeFonts {
   italic?: PDFFont;
 }
 
+export interface ThemeFontSlots {
+  font: PDFFont;
+  bold: PDFFont;
+  italic?: PDFFont;
+  mono?: PDFFont;
+}
+
+export interface ThemeTokens {
+  colors: ThemeColors;
+  spacing: ThemeSpacing;
+  radii: ThemeRadii;
+  type: ThemeType;
+  card: BoxStyle;
+  hr: { color: RGB; thickness: number };
+}
+
 /**
  * Normalize a theme factory's font arguments. Accepts either a single
  * {@link ThemeFonts} object (the preferred form) or the legacy positional
@@ -120,6 +136,26 @@ export function resolveThemeFonts(
     throw new Error("Theme factory needs a bold font: pass `(font, bold)` or `{ font, bold }`.");
   }
   return { font: fontOrFonts, bold, italic };
+}
+
+/**
+ * Build a complete Theme from font slots and token values.
+ * Keeps every theme factory focused on visual tokens while this helper owns
+ * the common object assembly.
+ */
+export function defineTheme(fonts: ThemeFontSlots, tokens: ThemeTokens): Theme {
+  return {
+    font: fonts.font,
+    bold: fonts.bold,
+    italic: fonts.italic,
+    mono: fonts.mono,
+    colors: tokens.colors,
+    spacing: tokens.spacing,
+    radii: tokens.radii,
+    type: tokens.type,
+    card: tokens.card,
+    hr: tokens.hr
+  };
 }
 
 function isThemeFonts(value: PDFFont | ThemeFonts): value is ThemeFonts {

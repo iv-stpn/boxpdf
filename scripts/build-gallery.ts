@@ -34,7 +34,7 @@ const scripts = [
 
 console.log("→ rendering all templates");
 for (const script of scripts) {
-  const result = spawnSync("npx", ["tsx", script], { cwd: ROOT, stdio: "inherit" });
+  const result = spawnSync("bunx", ["tsx", script], { cwd: ROOT, stdio: "inherit" });
   if (result.status !== 0) {
     console.error(`✗ ${script} failed`);
     process.exit(1);

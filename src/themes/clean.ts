@@ -1,6 +1,6 @@
 import type { PDFFont } from "pdf-lib";
 import { hex } from "../colors.js";
-import { resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
+import { defineTheme, resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
 
 /**
  * A modern, monochrome theme inspired by the Stripe / Linear / Notion
@@ -35,9 +35,7 @@ export function cleanTheme(fontOrFonts: PDFFont | ThemeFonts, boldFont?: PDFFont
   const success = hex("#15803d");
   const danger = hex("#b91c1c");
 
-  return {
-    font,
-    bold,
+  return defineTheme({ font, bold }, {
     colors: {
       ink,
       muted,
@@ -80,5 +78,5 @@ export function cleanTheme(fontOrFonts: PDFFont | ThemeFonts, boldFont?: PDFFont
       borderRadius: 8
     },
     hr: { color: border, thickness: 1 }
-  };
+  });
 }

@@ -54,7 +54,7 @@ Examples:
   boxpdf init receipt
   boxpdf init order-confirmation --out src/pdf/order-confirmation.ts
   boxpdf font add ./Acme-Regular.ttf=regular ./Acme-Bold.ttf=bold --out src/fonts/acme.ts
-  claude mcp add boxpdf -- npx -y boxpdf mcp
+  claude mcp add boxpdf -- bunx boxpdf mcp
 `;
 
 function printHelp(): void {
@@ -120,7 +120,7 @@ boxpdf is a tiny TypeScript box-layout DSL over pdf-lib for generating PDFs in N
 Install:
 
 \`\`\`sh
-npm install boxpdf pdf-lib
+bun add boxpdf pdf-lib
 \`\`\`
 
 Core workflow (shortest path):

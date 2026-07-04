@@ -3,8 +3,8 @@ import {
   interRegularBase64,
   interBoldBase64,
   interItalicBase64
-} from "./fonts/inter-bytes.js";
-import { loadFont } from "./assets.js";
+} from "./bytes/inter-bytes.js";
+import { loadFont } from "../assets.js";
 
 /**
  * Inter Regular (Latin + Latin-1 + common punctuation, ~82 KB subset).

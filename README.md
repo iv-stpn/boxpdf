@@ -80,7 +80,7 @@ objects, or custom `save()` options. `boxpdf` also re-exports `PDFDocument` and
 ## Install
 
 ```sh
-npm install boxpdf pdf-lib
+bun add boxpdf pdf-lib
 ```
 
 `pdf-lib` is a peer dependency.
@@ -116,14 +116,14 @@ order confirmations, and certificates. Each is a single file.
 Scaffold one into your app with the CLI:
 
 ```sh
-npx boxpdf init receipt --out src/pdf/receipt.ts
-npx boxpdf list
+bunx boxpdf init receipt --out src/pdf/receipt.ts
+bunx boxpdf list
 ```
 
 The CLI also ships a resource-only MCP server for agents:
 
 ```sh
-claude mcp add boxpdf -- npx -y boxpdf mcp
+claude mcp add boxpdf -- bunx boxpdf mcp
 ```
 
 ## Themes
@@ -256,7 +256,7 @@ Three options.
 **Bundled bytes via the CLI.** Recommended for production.
 
 ```sh
-npx boxpdf font add ./Acme-Regular.ttf=regular ./Acme-Bold.ttf=bold \
+bunx boxpdf font add ./Acme-Regular.ttf=regular ./Acme-Bold.ttf=bold \
   --out src/fonts/acme.ts
 ```
 

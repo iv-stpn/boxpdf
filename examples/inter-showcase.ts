@@ -12,7 +12,7 @@ import {
   type Node,
   type Theme
 } from "../src/index.js";
-import { embedInter } from "../src/inter.js";
+import { embedInter } from "../src/fonts/inter.js";
 
 const items = [
   { name: "Wool socks", qty: 2, unit: 14 },

@@ -1,6 +1,6 @@
 import type { PDFFont } from "pdf-lib";
 import { hex } from "../colors.js";
-import { resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
+import { defineTheme, resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
 
 /**
  * Neobrutalist aesthetic: monospace everywhere, 2-pt solid black borders,
@@ -32,10 +32,7 @@ export function brutalistTheme(monoOrFonts: PDFFont | ThemeFonts, monoBoldFont?:
   const success = hex("#008000");
   const danger = hex("#ff0033");
 
-  return {
-    font: mono,
-    bold: monoBold,
-    mono,
+  return defineTheme({ font: mono, bold: monoBold, mono }, {
     colors: {
       ink,
       muted,
@@ -79,5 +76,5 @@ export function brutalistTheme(monoOrFonts: PDFFont | ThemeFonts, monoBoldFont?:
       borderRadius: 0
     },
     hr: { color: ink, thickness: 1.5 }
-  };
+  });
 }

@@ -1,6 +1,6 @@
 import type { PDFFont } from "pdf-lib";
 import { hex } from "../colors.js";
-import { resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
+import { defineTheme, resolveThemeFonts, type Theme, type ThemeFonts } from "../theme.js";
 
 /**
  * Modern SaaS receipt/invoice aesthetic, modeled after Stripe's hosted
@@ -31,9 +31,7 @@ export function stripeTheme(fontOrFonts: PDFFont | ThemeFonts, boldFont?: PDFFon
   const success = hex("#0e6245");
   const danger = hex("#a41c4e");
 
-  return {
-    font,
-    bold,
+  return defineTheme({ font, bold }, {
     colors: {
       ink,
       muted,
@@ -77,5 +75,5 @@ export function stripeTheme(fontOrFonts: PDFFont | ThemeFonts, boldFont?: PDFFon
       borderRadius: 0
     },
     hr: { color: border, thickness: 1 }
-  };
+  });
 }

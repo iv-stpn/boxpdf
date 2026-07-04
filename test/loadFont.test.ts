@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { PDFDocument } from "pdf-lib";
 import { loadFont, embedFont } from "../src/index.js";
-import { interBoldBase64, interRegularBase64 } from "../src/fonts/inter-bytes.js";
+import { interBoldBase64, interRegularBase64 } from "../src/fonts/bytes/inter-bytes.js";
 
 describe("loadFont", () => {
   it("accepts a raw base64 string", async () => {
