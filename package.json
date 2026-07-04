@@ -1,6 +1,6 @@
 {
-  "name": "boxpdf",
-  "version": "1.9.0",
+  "name": "@iv-stpn/boxpdf",
+  "version": "1.0.0",
   "mcpName": "io.github.iv-stpn/boxpdf",
   "description": "Tiny box-layout DSL over pdf-lib. Flexbox-lite for server-side PDF generation in any JS runtime (Node, Cloudflare Workers, Deno, browsers).",
   "keywords": [
@@ -32,7 +32,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
-    "boxpdf": "./dist/cli.js"
+    "boxpdf": "dist/cli.js"
   },
   "exports": {
     ".": {
@@ -67,7 +67,10 @@
     "check": "bun run typecheck && bun run lint && bun run test",
     "example": "tsx examples/index.ts",
     "gallery": "tsx scripts/build-gallery.ts",
-    "prepublishOnly": "bun run check && bun run build"
+    "prepublishOnly": "bun run check && bun run build",
+    "changeset": "changeset",
+    "version": "changeset version",
+    "release": "changeset publish"
   },
   "engines": {
     "node": ">=18"
@@ -80,8 +83,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.2",
+    "@changesets/cli": "^2.31.0",
     "@react-pdf/renderer": "^4.5.1",
     "@types/node": "^22.19.19",
+    "@types/react": "^19.2.17",
     "pdf-lib": "^1.17.1",
     "react": "^19.2.6",
     "tsup": "^8.5.1",
