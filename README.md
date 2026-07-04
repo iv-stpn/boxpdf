@@ -1,5 +1,7 @@
 # boxpdf
 
+> Forked from [earonesty/boxpdf](https://github.com/earonesty/boxpdf).
+
 A box-layout DSL over [pdf-lib](https://pdf-lib.js.org/). Runs in Node 18+,
 Cloudflare Workers, Deno, and browsers. No native dependencies, no WASM, no
 headless browser.

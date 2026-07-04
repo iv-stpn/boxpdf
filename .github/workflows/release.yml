@@ -29,10 +29,11 @@ jobs:
           bun-version: "latest"
 
       - name: Set up Node
+        # Only used so `changeset publish` can shell out to `npm publish`
+        # for npm's OIDC-based trusted publishing; bun cannot do this part.
         uses: actions/setup-node@v4
         with:
           node-version: "20"
-          cache: npm
           registry-url: "https://registry.npmjs.org"
 
       - name: Upgrade npm
