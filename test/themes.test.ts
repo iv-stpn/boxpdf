@@ -1,12 +1,6 @@
-import { describe, expect, it, beforeAll } from "vitest";
-import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
-import {
-  brutalistTheme,
-  cleanTheme,
-  editorialTheme,
-  stripeTheme,
-  type Theme
-} from "../src/index.js";
+import { PDFDocument, type PDFFont, StandardFonts } from 'pdf-lib';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { brutalistTheme, cleanTheme, editorialTheme, stripeTheme, type Theme } from '../src/index';
 
 let font: PDFFont;
 let bold: PDFFont;
@@ -38,30 +32,30 @@ const assertShape = (theme: Theme, name: string): void => {
   expect(theme.hr.color).toBeDefined();
 };
 
-describe("themes", () => {
-  it("cleanTheme exposes the full token shape", () => {
-    assertShape(cleanTheme(font, bold), "cleanTheme");
+describe('themes', () => {
+  it('cleanTheme exposes the full token shape', () => {
+    assertShape(cleanTheme(font, bold), 'cleanTheme');
   });
-  it("stripeTheme exposes the full token shape", () => {
-    assertShape(stripeTheme(font, bold), "stripeTheme");
+  it('stripeTheme exposes the full token shape', () => {
+    assertShape(stripeTheme(font, bold), 'stripeTheme');
   });
-  it("editorialTheme exposes the full token shape and uses italic when provided", () => {
+  it('editorialTheme exposes the full token shape and uses italic when provided', () => {
     const theme = editorialTheme(font, bold, italic);
-    assertShape(theme, "editorialTheme");
+    assertShape(theme, 'editorialTheme');
     expect(theme.italic).toBe(italic);
     // Caption falls back to base font when italic isn't supplied
     const noItalic = editorialTheme(font, bold);
     expect(noItalic.italic).toBeUndefined();
     expect(noItalic.type.caption.font).toBe(font);
   });
-  it("brutalistTheme exposes the full token shape and uses monospace fonts", () => {
+  it('brutalistTheme exposes the full token shape and uses monospace fonts', () => {
     const theme = brutalistTheme(courier, courierBold);
-    assertShape(theme, "brutalistTheme");
+    assertShape(theme, 'brutalistTheme');
     expect(theme.font).toBe(courier);
     expect(theme.bold).toBe(courierBold);
     expect(theme.mono).toBe(courier);
   });
-  it("each theme yields distinct visual identity", () => {
+  it('each theme yields distinct visual identity', () => {
     const clean = cleanTheme(font, bold);
     const stripe = stripeTheme(font, bold);
     const editorial = editorialTheme(font, bold, italic);

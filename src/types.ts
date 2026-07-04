@@ -1,15 +1,15 @@
-import type { PDFFont, PDFImage } from "pdf-lib";
-import type { ParagraphItem, ParagraphProps } from "./paragraph.js";
+import type { PDFFont, PDFImage } from 'pdf-lib';
+import type { ParagraphItem, ParagraphProps } from './paragraph';
 
 export type RGB = { r: number; g: number; b: number };
 
 export type Edges = { top: number; right: number; bottom: number; left: number };
 export type EdgesInput = number | Partial<Edges>;
 
-export type Align = "left" | "center" | "right";
-export type Justify = "start" | "center" | "end" | "between" | "around" | "evenly";
-export type CrossAxis = "start" | "center" | "end" | "stretch" | "baseline";
-export type Position = "relative" | "absolute";
+export type Align = 'left' | 'center' | 'right';
+export type Justify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
+export type CrossAxis = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
+export type Position = 'relative' | 'absolute';
 export type Border = { color: RGB; width: number };
 export type BorderSides = {
   top?: Border;
@@ -23,12 +23,12 @@ export type BackgroundImage = {
   height: number;
   offsetX?: number;
   offsetY?: number;
-  repeat?: "no-repeat" | "repeat" | "repeat-x" | "repeat-y";
+  repeat?: 'no-repeat' | 'repeat' | 'repeat-x' | 'repeat-y';
 };
-export type BreakInside = "auto" | "avoid";
-export type Overflow = "visible" | "hidden";
+export type BreakInside = 'auto' | 'avoid';
+export type Overflow = 'visible' | 'hidden';
 export type Fragmentation = {
-  kind: "table";
+  kind: 'table';
   headerCount: number;
   footerCount: number;
 };
@@ -146,7 +146,7 @@ export interface TextProps extends FlexItemStyle {
 
 export type Node =
   | {
-      kind: "vstack";
+      kind: 'vstack';
       children: Node[];
       style: BoxStyle;
       gap: number;
@@ -155,7 +155,7 @@ export type Node =
       fragmentation?: Fragmentation;
     }
   | {
-      kind: "hstack";
+      kind: 'hstack';
       children: Node[];
       style: BoxStyle;
       gap: number;
@@ -164,17 +164,17 @@ export type Node =
       wrap?: boolean;
     }
   | {
-      kind: "text";
+      kind: 'text';
       text: string;
       props: TextProps;
     }
   | {
-      kind: "paragraph";
+      kind: 'paragraph';
       runs: ParagraphItem[];
       props: ParagraphProps;
     }
   | {
-      kind: "image";
+      kind: 'image';
       image: PDFImage;
       width: number;
       height: number;
@@ -182,7 +182,7 @@ export type Node =
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "imageBox";
+      kind: 'imageBox';
       image: PDFImage;
       width: number;
       height: number;
@@ -194,14 +194,14 @@ export type Node =
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "spacer";
+      kind: 'spacer';
       size: number;
       grow?: number;
       shrink?: number;
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "hline";
+      kind: 'hline';
       color: RGB;
       thickness: number;
       width?: number;
@@ -209,7 +209,7 @@ export type Node =
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "vline";
+      kind: 'vline';
       color: RGB;
       thickness: number;
       height?: number;
@@ -217,14 +217,14 @@ export type Node =
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "link";
+      kind: 'link';
       href: string;
       child: Node;
       margin?: EdgesInput;
       alignSelf?: CrossAxis;
     }
   | {
-      kind: "svgPath";
+      kind: 'svgPath';
       /** SVG path data (the `d` attribute) — `M`, `L`, `C`, `A`, `Z`, etc. */
       d: string;
       /** Bounding-box width the path occupies in the layout. */
@@ -250,11 +250,11 @@ export interface Size {
 
 export function edges(p: EdgesInput | undefined): Edges {
   if (p === undefined) return { top: 0, right: 0, bottom: 0, left: 0 };
-  if (typeof p === "number") return { top: p, right: p, bottom: p, left: p };
+  if (typeof p === 'number') return { top: p, right: p, bottom: p, left: p };
   return {
     top: p.top ?? 0,
     right: p.right ?? 0,
     bottom: p.bottom ?? 0,
-    left: p.left ?? 0
+    left: p.left ?? 0,
   };
 }

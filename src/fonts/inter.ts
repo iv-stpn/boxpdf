@@ -1,10 +1,6 @@
-import type { PDFDocument, PDFFont } from "pdf-lib";
-import {
-  interRegularBase64,
-  interBoldBase64,
-  interItalicBase64
-} from "./bytes/inter-bytes.js";
-import { loadFont } from "../assets.js";
+import type { PDFDocument, PDFFont } from 'pdf-lib';
+import { loadFont } from '../assets';
+import { interBoldBase64, interItalicBase64, interRegularBase64 } from './bytes/inter-bytes';
 
 /**
  * Inter Regular (Latin + Latin-1 + common punctuation, ~82 KB subset).
@@ -38,7 +34,7 @@ export const interItalic: string = interItalicBase64;
  */
 export async function embedInter(
   pdf: PDFDocument,
-  options: { italic?: boolean; tabularFigures?: boolean } = {}
+  options: { italic?: boolean; tabularFigures?: boolean } = {},
 ): Promise<{
   font: PDFFont;
   bold: PDFFont;
@@ -53,11 +49,7 @@ export async function embedInter(
   const font = await loadFont(pdf, inter);
   const bold = await loadFont(pdf, interBold);
   const italic = options.italic ? await loadFont(pdf, interItalic) : undefined;
-  const tabularFont = options.tabularFigures
-    ? await loadFont(pdf, inter, { features: { tnum: true } })
-    : undefined;
-  const tabularBold = options.tabularFigures
-    ? await loadFont(pdf, interBold, { features: { tnum: true } })
-    : undefined;
+  const tabularFont = options.tabularFigures ? await loadFont(pdf, inter, { features: { tnum: true } }) : undefined;
+  const tabularBold = options.tabularFigures ? await loadFont(pdf, interBold, { features: { tnum: true } }) : undefined;
   return { font, bold, italic, tabularFont, tabularBold };
 }

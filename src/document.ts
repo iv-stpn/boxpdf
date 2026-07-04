@@ -1,7 +1,8 @@
-import { PDFDocument, type PDFPage } from "pdf-lib";
-import { createMeasureCache, measure, withMeasureProfile, type MeasureProfileEvent } from "./measure.js";
-import { render, type RenderOptions } from "./render.js";
-import { edges, type EdgesInput, type Node } from "./types.js";
+import { PDFDocument, type PDFPage } from 'pdf-lib';
+import { assertDefined } from './assert';
+import { createMeasureCache, type MeasureProfileEvent, measure, withMeasureProfile } from './measure';
+import { type RenderOptions, render } from './render';
+import { type EdgesInput, edges, type Node } from './types';
 
 export interface PageSize {
   width: number;
@@ -14,7 +15,7 @@ export const PageSizes = {
   Tabloid: { width: 792, height: 1224 },
   A4: { width: 595, height: 842 },
   A5: { width: 420, height: 595 },
-  A6: { width: 297, height: 420 }
+  A6: { width: 297, height: 420 },
 } as const;
 
 export interface DocumentMetadata {
@@ -41,21 +42,21 @@ export interface PageOptions extends RenderOptions, DocumentMetadata {
 
 export interface RenderFlowProfileEvent {
   phase:
-    | "start"
-    | "header-footer-measured"
-    | "node-measure-start"
-    | "node-measure-end"
-    | "node-render-start"
-    | "node-render-end"
-    | "page-break"
-    | "split-start"
-    | "split-end"
-    | "measure-detail"
-    | "finish";
+    | 'start'
+    | 'header-footer-measured'
+    | 'node-measure-start'
+    | 'node-measure-end'
+    | 'node-render-start'
+    | 'node-render-end'
+    | 'page-break'
+    | 'split-start'
+    | 'split-end'
+    | 'measure-detail'
+    | 'finish';
   elapsedMs: number;
   pageCount?: number;
   pendingCount?: number;
-  nodeKind?: Node["kind"];
+  nodeKind?: Node['kind'];
   nodeIndex?: number;
   width?: number;
   height?: number;
@@ -86,7 +87,7 @@ export function pageContent(size: PageSize, margin: EdgesInput = 0): { width: nu
   const m = edges(margin);
   return {
     width: size.width - m.left - m.right,
-    height: size.height - m.top - m.bottom
+    height: size.height - m.top - m.bottom,
   };
 }
 
@@ -111,23 +112,18 @@ function warnIfOverflowing(
   measuredWidth: number,
   contentWidth: number,
   size: PageSize,
-  m: { top: number; right: number; bottom: number; left: number }
+  m: { top: number; right: number; bottom: number; left: number },
 ): void {
   const epsilon = 0.5;
   if (measuredWidth <= contentWidth + epsilon) return;
   const sizeName = describeSize(size);
-  const fitName =
-    size === PageSizes.Letter
-      ? "A4"
-      : size === PageSizes.A4
-        ? "Letter"
-        : null;
-  const fitHint = fitName ? `Pass {size: PageSizes.${fitName}} if that matches your intent, ` : "";
+  const fitName = size === PageSizes.Letter ? 'A4' : size === PageSizes.A4 ? 'Letter' : null;
+  const fitHint = fitName ? `Pass {size: PageSizes.${fitName}} if that matches your intent, ` : '';
   console.warn(
     `[boxpdf] top-level ${node.kind} measured ${measuredWidth.toFixed(1)}pt — ` +
       `exceeds page content area ${contentWidth.toFixed(1)}pt ` +
       `(${sizeName} with ${describeMargin(m)} margins). ` +
-      `${fitHint}reduce the child's width, or add shrink/wrapping so it fits.`
+      `${fitHint}reduce the child's width, or add shrink/wrapping so it fits.`,
   );
 }
 
@@ -140,18 +136,18 @@ function applyMetadata(pdf: PDFDocument, options: DocumentMetadata): void {
   if (options.producer !== undefined) pdf.setProducer(options.producer);
 }
 
-function isFragmentableStack(node: Node): node is Extract<Node, { kind: "vstack" }> {
-  return node.kind === "vstack" && node.style.breakInside !== "avoid" && node.style.height === undefined;
+function isFragmentableStack(node: Node): node is Extract<Node, { kind: 'vstack' }> {
+  return node.kind === 'vstack' && node.style.breakInside !== 'avoid' && node.style.height === undefined;
 }
 
-function cloneStackWithChildren(node: Extract<Node, { kind: "vstack" }>, children: Node[]): Node {
+function cloneStackWithChildren(node: Extract<Node, { kind: 'vstack' }>, children: Node[]): Node {
   return { ...node, children };
 }
 
 function splitNormalStack(
-  node: Extract<Node, { kind: "vstack" }>,
+  node: Extract<Node, { kind: 'vstack' }>,
   availableHeight: number,
-  contentWidth: number
+  contentWidth: number,
 ): { before: Node; after?: Node } | undefined {
   if (node.children.length <= 1) return undefined;
   let splitAt = 0;
@@ -166,17 +162,17 @@ function splitNormalStack(
   if (splitAt <= 0 || splitAt >= node.children.length) return undefined;
   return {
     before: cloneStackWithChildren(node, node.children.slice(0, splitAt)),
-    after: cloneStackWithChildren(node, node.children.slice(splitAt))
+    after: cloneStackWithChildren(node, node.children.slice(splitAt)),
   };
 }
 
 function splitTableStack(
-  node: Extract<Node, { kind: "vstack" }>,
+  node: Extract<Node, { kind: 'vstack' }>,
   availableHeight: number,
-  contentWidth: number
+  contentWidth: number,
 ): { before: Node; after?: Node } | undefined {
   const meta = node.fragmentation;
-  if (meta?.kind !== "table") return undefined;
+  if (meta?.kind !== 'table') return undefined;
   const header = node.children.slice(0, meta.headerCount);
   const footerStart = node.children.length - meta.footerCount;
   const footer = meta.footerCount > 0 ? node.children.slice(footerStart) : [];
@@ -195,19 +191,15 @@ function splitTableStack(
 
   if (splitAt <= 0 || splitAt >= body.length) return undefined;
   const remainingBody = body.slice(splitAt);
-  if (remainingBody[0]?.kind === "hline") remainingBody.shift();
+  if (remainingBody[0]?.kind === 'hline') remainingBody.shift();
   const before = cloneStackWithChildren(node, [...header, ...body.slice(0, splitAt)]);
   const after = cloneStackWithChildren(node, [...header, ...remainingBody, ...footer]);
   return { before, after };
 }
 
-function splitForPage(
-  node: Node,
-  availableHeight: number,
-  contentWidth: number
-): { before: Node; after?: Node } | undefined {
+function splitForPage(node: Node, availableHeight: number, contentWidth: number): { before: Node; after?: Node } | undefined {
   if (!isFragmentableStack(node)) return undefined;
-  if (node.fragmentation?.kind === "table") {
+  if (node.fragmentation?.kind === 'table') {
     return splitTableStack(node, availableHeight, contentWidth);
   }
   return splitNormalStack(node, availableHeight, contentWidth);
@@ -251,11 +243,7 @@ export interface FlowOptions extends PageOptions {
  * reserves space at the top and/or bottom of every page, and a second pass
  * draws the header/footer once the final page count is known.
  */
-export async function renderFlow(
-  pdf: PDFDocument,
-  nodes: Node[],
-  options: FlowOptions = {}
-): Promise<{ pages: PDFPage[] }> {
+export async function renderFlow(pdf: PDFDocument, nodes: Node[], options: FlowOptions = {}): Promise<{ pages: PDFPage[] }> {
   const size = options.size ?? PageSizes.Letter;
   const m = edges(options.margin);
   const reserveBottom = options.reserveBottom ?? 0;
@@ -263,34 +251,24 @@ export async function renderFlow(
   const warnings = options.warnings ?? true;
   const startedAt = now();
   const measureCache = createMeasureCache();
-  const profile = (event: Omit<RenderFlowProfileEvent, "elapsedMs">): void => {
+  const profile = (event: Omit<RenderFlowProfileEvent, 'elapsedMs'>): void => {
     options.profile?.({ ...event, elapsedMs: now() - startedAt });
   };
-  const measureProfile = options.profile ? (measureEvent: MeasureProfileEvent) => profile({ phase: "measure-detail", measure: measureEvent }) : undefined;
+  const measureProfile = options.profile
+    ? (measureEvent: MeasureProfileEvent) => profile({ phase: 'measure-detail', measure: measureEvent })
+    : undefined;
   const measureWithProfile = (node: Node, parentWidth: number) =>
-    withMeasureProfile(
-      measureProfile,
-      () => measure(node, parentWidth),
-      measureCache
-    );
+    withMeasureProfile(measureProfile, () => measure(node, parentWidth), measureCache);
   const renderWithMeasureCache = (node: Node, targetPage: PDFPage, x: number, y: number, parentWidth: number) =>
-    withMeasureProfile(
-      measureProfile,
-      () => render(node, targetPage, x, y, parentWidth, { debug: options.debug }),
-      measureCache
-    );
+    withMeasureProfile(measureProfile, () => render(node, targetPage, x, y, parentWidth, { debug: options.debug }), measureCache);
 
   applyMetadata(pdf, options);
-  profile({ phase: "start", pendingCount: nodes.length, pageCount: 0 });
+  profile({ phase: 'start', pendingCount: nodes.length, pageCount: 0 });
 
   const probeCtx: PageContext = { pageNumber: 1, totalPages: 1 };
-  const headerHeight = options.header
-    ? measureWithProfile(options.header(probeCtx), contentWidth).height
-    : 0;
-  const footerHeight = options.footer
-    ? measureWithProfile(options.footer(probeCtx), contentWidth).height
-    : 0;
-  profile({ phase: "header-footer-measured", width: contentWidth, height: headerHeight + footerHeight });
+  const headerHeight = options.header ? measureWithProfile(options.header(probeCtx), contentWidth).height : 0;
+  const footerHeight = options.footer ? measureWithProfile(options.footer(probeCtx), contentWidth).height : 0;
+  profile({ phase: 'header-footer-measured', width: contentWidth, height: headerHeight + footerHeight });
 
   const headerGap = options.header ? 12 : 0;
   const footerGap = options.footer ? 12 : 0;
@@ -305,36 +283,71 @@ export async function renderFlow(
   const pending = [...nodes];
   let nodeIndex = 0;
   while (pending.length > 0) {
-    const node = pending.shift()!;
+    const node = pending.shift();
+    assertDefined(node);
     const currentIndex = nodeIndex;
     nodeIndex += 1;
-    profile({ phase: "node-measure-start", nodeKind: node.kind, nodeIndex: currentIndex, pendingCount: pending.length, pageCount: pages.length });
+    profile({
+      phase: 'node-measure-start',
+      nodeKind: node.kind,
+      nodeIndex: currentIndex,
+      pendingCount: pending.length,
+      pageCount: pages.length,
+    });
     const nodeSize = measureWithProfile(node, contentWidth);
     profile({
-      phase: "node-measure-end",
+      phase: 'node-measure-end',
       nodeKind: node.kind,
       nodeIndex: currentIndex,
       pendingCount: pending.length,
       pageCount: pages.length,
       width: nodeSize.width,
-      height: nodeSize.height
+      height: nodeSize.height,
     });
     if (warnings) warnIfOverflowing(node, nodeSize.width, contentWidth, size, m);
     const remainingHeight = cursorY - contentBottom;
     if (nodeSize.height > remainingHeight) {
-      profile({ phase: "split-start", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: contentWidth, height: remainingHeight });
+      profile({
+        phase: 'split-start',
+        nodeKind: node.kind,
+        nodeIndex: currentIndex,
+        pageCount: pages.length,
+        width: contentWidth,
+        height: remainingHeight,
+      });
       const split = withMeasureProfile(measureProfile, () => splitForPage(node, remainingHeight, contentWidth), measureCache);
-      profile({ phase: "split-end", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: contentWidth, height: remainingHeight });
+      profile({
+        phase: 'split-end',
+        nodeKind: node.kind,
+        nodeIndex: currentIndex,
+        pageCount: pages.length,
+        width: contentWidth,
+        height: remainingHeight,
+      });
       if (split && cursorY !== contentTop) {
         const beforeSize = measureWithProfile(split.before, contentWidth);
-        profile({ phase: "node-render-start", nodeKind: split.before.kind, nodeIndex: currentIndex, pageCount: pages.length, width: beforeSize.width, height: beforeSize.height });
+        profile({
+          phase: 'node-render-start',
+          nodeKind: split.before.kind,
+          nodeIndex: currentIndex,
+          pageCount: pages.length,
+          width: beforeSize.width,
+          height: beforeSize.height,
+        });
         renderWithMeasureCache(split.before, page, m.left, cursorY, contentWidth);
-        profile({ phase: "node-render-end", nodeKind: split.before.kind, nodeIndex: currentIndex, pageCount: pages.length, width: beforeSize.width, height: beforeSize.height });
+        profile({
+          phase: 'node-render-end',
+          nodeKind: split.before.kind,
+          nodeIndex: currentIndex,
+          pageCount: pages.length,
+          width: beforeSize.width,
+          height: beforeSize.height,
+        });
         cursorY -= beforeSize.height;
         if (split.after) {
           page = pdf.addPage([size.width, size.height]);
           pages.push(page);
-          profile({ phase: "page-break", pageCount: pages.length, pendingCount: pending.length + 1 });
+          profile({ phase: 'page-break', pageCount: pages.length, pendingCount: pending.length + 1 });
           cursorY = contentTop;
           pending.unshift(split.after);
         }
@@ -344,35 +357,83 @@ export async function renderFlow(
     if (cursorY - nodeSize.height < contentBottom && cursorY !== contentTop) {
       page = pdf.addPage([size.width, size.height]);
       pages.push(page);
-      profile({ phase: "page-break", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, pendingCount: pending.length + 1 });
+      profile({
+        phase: 'page-break',
+        nodeKind: node.kind,
+        nodeIndex: currentIndex,
+        pageCount: pages.length,
+        pendingCount: pending.length + 1,
+      });
       cursorY = contentTop;
       pending.unshift(node);
       continue;
     }
     const topRemainingHeight = cursorY - contentBottom;
     if (nodeSize.height > topRemainingHeight) {
-      profile({ phase: "split-start", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: contentWidth, height: topRemainingHeight });
+      profile({
+        phase: 'split-start',
+        nodeKind: node.kind,
+        nodeIndex: currentIndex,
+        pageCount: pages.length,
+        width: contentWidth,
+        height: topRemainingHeight,
+      });
       const split = withMeasureProfile(measureProfile, () => splitForPage(node, topRemainingHeight, contentWidth), measureCache);
-      profile({ phase: "split-end", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: contentWidth, height: topRemainingHeight });
+      profile({
+        phase: 'split-end',
+        nodeKind: node.kind,
+        nodeIndex: currentIndex,
+        pageCount: pages.length,
+        width: contentWidth,
+        height: topRemainingHeight,
+      });
       if (split) {
         const beforeSize = measureWithProfile(split.before, contentWidth);
-        profile({ phase: "node-render-start", nodeKind: split.before.kind, nodeIndex: currentIndex, pageCount: pages.length, width: beforeSize.width, height: beforeSize.height });
+        profile({
+          phase: 'node-render-start',
+          nodeKind: split.before.kind,
+          nodeIndex: currentIndex,
+          pageCount: pages.length,
+          width: beforeSize.width,
+          height: beforeSize.height,
+        });
         renderWithMeasureCache(split.before, page, m.left, cursorY, contentWidth);
-        profile({ phase: "node-render-end", nodeKind: split.before.kind, nodeIndex: currentIndex, pageCount: pages.length, width: beforeSize.width, height: beforeSize.height });
+        profile({
+          phase: 'node-render-end',
+          nodeKind: split.before.kind,
+          nodeIndex: currentIndex,
+          pageCount: pages.length,
+          width: beforeSize.width,
+          height: beforeSize.height,
+        });
         cursorY -= beforeSize.height;
         if (split.after) {
           page = pdf.addPage([size.width, size.height]);
           pages.push(page);
-          profile({ phase: "page-break", pageCount: pages.length, pendingCount: pending.length + 1 });
+          profile({ phase: 'page-break', pageCount: pages.length, pendingCount: pending.length + 1 });
           cursorY = contentTop;
           pending.unshift(split.after);
         }
         continue;
       }
     }
-    profile({ phase: "node-render-start", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: nodeSize.width, height: nodeSize.height });
+    profile({
+      phase: 'node-render-start',
+      nodeKind: node.kind,
+      nodeIndex: currentIndex,
+      pageCount: pages.length,
+      width: nodeSize.width,
+      height: nodeSize.height,
+    });
     renderWithMeasureCache(node, page, m.left, cursorY, contentWidth);
-    profile({ phase: "node-render-end", nodeKind: node.kind, nodeIndex: currentIndex, pageCount: pages.length, width: nodeSize.width, height: nodeSize.height });
+    profile({
+      phase: 'node-render-end',
+      nodeKind: node.kind,
+      nodeIndex: currentIndex,
+      pageCount: pages.length,
+      width: nodeSize.width,
+      height: nodeSize.height,
+    });
     cursorY -= nodeSize.height;
   }
 
@@ -382,32 +443,20 @@ export async function renderFlow(
     pages.forEach((p, i) => {
       const ctx: PageContext = { pageNumber: i + 1, totalPages };
       if (options.header) {
-        renderWithMeasureCache(
-          options.header(ctx),
-          p,
-          m.left,
-          size.height - m.top,
-          contentWidth
-        );
+        renderWithMeasureCache(options.header(ctx), p, m.left, size.height - m.top, contentWidth);
       }
       if (options.footer) {
-        renderWithMeasureCache(
-          options.footer(ctx),
-          p,
-          m.left,
-          m.bottom + footerHeight,
-          contentWidth
-        );
+        renderWithMeasureCache(options.footer(ctx), p, m.left, m.bottom + footerHeight, contentWidth);
       }
     });
   }
 
-  profile({ phase: "finish", pageCount: pages.length });
+  profile({ phase: 'finish', pageCount: pages.length });
   return { pages };
 }
 
 function now(): number {
-  return typeof performance === "undefined" ? Date.now() : performance.now();
+  return typeof performance === 'undefined' ? Date.now() : performance.now();
 }
 
 /**
@@ -437,7 +486,7 @@ function now(): number {
  */
 export async function flowToPdf(
   build: (pdf: PDFDocument) => Node[] | Promise<Node[]>,
-  options: FlowOptions = {}
+  options: FlowOptions = {},
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create({ updateMetadata: options.producer === undefined });
   const nodes = await build(pdf);
@@ -449,10 +498,7 @@ export async function flowToPdf(
  * Convenience: create a new PDFDocument, render a single node onto one page,
  * and return the saved bytes. Use `renderFlow` when you need pagination.
  */
-export async function renderToPdf(
-  node: Node,
-  options: PageOptions = {}
-): Promise<Uint8Array> {
+export async function renderToPdf(node: Node, options: PageOptions = {}): Promise<Uint8Array> {
   const size = options.size ?? PageSizes.Letter;
   const m = edges(options.margin);
   const contentWidth = size.width - m.left - m.right;

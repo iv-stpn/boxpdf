@@ -1,10 +1,10 @@
-import type { Align, BorderSides, BoxStyle, EdgesInput, Node, RGB } from "./types.js";
-import { edges } from "./types.js";
-import { hline, hstack, vstack } from "./nodes.js";
-import { measure } from "./measure.js";
+import { measure } from './measure';
+import { hline, hstack, vstack } from './nodes';
+import type { Align, BorderSides, BoxStyle, EdgesInput, Node, RGB } from './types';
+import { edges } from './types';
 
-export type ColumnWidth = number | "auto" | `${number}fr`;
-export type CellVerticalAlign = "top" | "middle" | "bottom";
+export type ColumnWidth = number | 'auto' | `${number}fr`;
+export type CellVerticalAlign = 'top' | 'middle' | 'bottom';
 
 export interface ColumnSpec {
   /**
@@ -31,10 +31,10 @@ export interface TableCell {
   colSpan?: number;
   padding?: EdgesInput;
   background?: RGB;
-  border?: BoxStyle["border"];
+  border?: BoxStyle['border'];
   borderSides?: BorderSides;
   borderRadius?: number;
-  overflow?: BoxStyle["overflow"];
+  overflow?: BoxStyle['overflow'];
   align?: Align;
   valign?: CellVerticalAlign;
 }
@@ -67,7 +67,7 @@ export interface TableOptions {
    * border. `"collapse"` draws shared cell boundaries once, similar to CSS
    * `border-collapse: collapse`.
    */
-  borderCollapse?: "separate" | "collapse";
+  borderCollapse?: 'separate' | 'collapse';
   /**
    * Padding applied to the whole table — wraps every row, useful when you
    * want to inset table content from an outer `border` / `background`.
@@ -91,11 +91,7 @@ export interface TableOptions {
  * Resolve column widths to absolute point values. Fixed widths come first,
  * then `fr`/auto columns split the leftover space proportionally.
  */
-function resolveColumnWidths(
-  columns: ColumnSpec[],
-  totalWidth: number,
-  columnGap: number
-): number[] {
+function resolveColumnWidths(columns: ColumnSpec[], totalWidth: number, columnGap: number): number[] {
   const gapsTotal = columnGap * Math.max(0, columns.length - 1);
   const available = totalWidth - gapsTotal;
   const widths = new Array<number>(columns.length).fill(0);
@@ -104,13 +100,13 @@ function resolveColumnWidths(
   const flex: Array<{ index: number; weight: number }> = [];
 
   columns.forEach((col, i) => {
-    const w = col.width ?? "auto";
-    if (typeof w === "number") {
+    const w = col.width ?? 'auto';
+    if (typeof w === 'number') {
       widths[i] = w;
       fixedSum += w;
       return;
     }
-    if (w === "auto") {
+    if (w === 'auto') {
       flex.push({ index: i, weight: 1 });
       flexWeight += 1;
       return;
@@ -131,22 +127,22 @@ function resolveColumnWidths(
 }
 
 function isTableCell(cell: TableCellInput): cell is TableCell {
-  return "content" in cell;
+  return 'content' in cell;
 }
 
-function justifyForAlign(align: Align | undefined): "start" | "center" | "end" {
-  if (align === "center") return "center";
-  if (align === "right") return "end";
-  return "start";
+function justifyForAlign(align: Align | undefined): 'start' | 'center' | 'end' {
+  if (align === 'center') return 'center';
+  if (align === 'right') return 'end';
+  return 'start';
 }
 
-function justifyForVerticalAlign(align: CellVerticalAlign | undefined): "start" | "center" | "end" {
-  if (align === "middle") return "center";
-  if (align === "bottom") return "end";
-  return "start";
+function justifyForVerticalAlign(align: CellVerticalAlign | undefined): 'start' | 'center' | 'end' {
+  if (align === 'middle') return 'center';
+  if (align === 'bottom') return 'end';
+  return 'start';
 }
 
-function borderToSides(border: BoxStyle["border"] | undefined): BorderSides | undefined {
+function borderToSides(border: BoxStyle['border'] | undefined): BorderSides | undefined {
   if (!border) return undefined;
   return { top: border, right: border, bottom: border, left: border };
 }
@@ -157,15 +153,15 @@ function collapsedCellBorderSides(
   rowCount: number,
   columnStart: number,
   columnEnd: number,
-  columnCount: number
+  columnCount: number,
 ): BorderSides | undefined {
   const spec = isTableCell(cell) ? cell : undefined;
   const declared = spec?.borderSides ?? borderToSides(spec?.border);
   if (!declared) return undefined;
   const sides: BorderSides = {};
 
-  const internalTop = rowIndex > 0 ? declared.top ?? declared.bottom : declared.top;
-  const internalLeft = columnStart > 0 ? declared.left ?? declared.right : declared.left;
+  const internalTop = rowIndex > 0 ? (declared.top ?? declared.bottom) : declared.top;
+  const internalLeft = columnStart > 0 ? (declared.left ?? declared.right) : declared.left;
   if (internalTop) sides.top = internalTop;
   if (internalLeft) sides.left = internalLeft;
   if (columnEnd === columnCount && declared.right) sides.right = declared.right;
@@ -178,28 +174,26 @@ function buildCellShell(
   cell: TableCellInput,
   width: number,
   padding: EdgesInput,
-  borderCollapse: TableOptions["borderCollapse"],
-  collapsedBorderSides?: BorderSides
+  borderCollapse: TableOptions['borderCollapse'],
+  collapsedBorderSides?: BorderSides,
 ): Node {
   const spec = isTableCell(cell) ? cell : { content: cell };
   const cellPadding = spec.padding ?? padding;
   const pad = edges(cellPadding);
   const innerWidth = Math.max(0, width - pad.left - pad.right);
-  const content = spec.align
-    ? hstack({ width: innerWidth, justify: justifyForAlign(spec.align) }, spec.content)
-    : spec.content;
+  const content = spec.align ? hstack({ width: innerWidth, justify: justifyForAlign(spec.align) }, spec.content) : spec.content;
   return vstack(
     {
       width,
       padding: cellPadding,
       background: spec.background,
-      border: borderCollapse === "collapse" ? undefined : spec.border,
-      borderSides: borderCollapse === "collapse" ? collapsedBorderSides : spec.borderSides,
-      borderRadius: borderCollapse === "collapse" ? undefined : spec.borderRadius,
+      border: borderCollapse === 'collapse' ? undefined : spec.border,
+      borderSides: borderCollapse === 'collapse' ? collapsedBorderSides : spec.borderSides,
+      borderRadius: borderCollapse === 'collapse' ? undefined : spec.borderRadius,
       overflow: spec.overflow,
-      justify: justifyForVerticalAlign(spec.valign)
+      justify: justifyForVerticalAlign(spec.valign),
     },
-    content
+    content,
   );
 }
 
@@ -209,48 +203,38 @@ function buildRow(
   columnGap: number,
   padding: EdgesInput,
   totalWidth: number,
-  borderCollapse: TableOptions["borderCollapse"],
+  borderCollapse: TableOptions['borderCollapse'],
   rowIndex: number,
-  rowCount: number
+  rowCount: number,
 ): Node {
   const shells: Node[] = [];
   let column = 0;
   for (const cell of cells) {
-    const span = Math.max(1, Math.floor(isTableCell(cell) ? cell.colSpan ?? 1 : 1));
+    const span = Math.max(1, Math.floor(isTableCell(cell) ? (cell.colSpan ?? 1) : 1));
     if (column + span > widths.length) {
-      throw new Error(
-        `boxpdf table: row spans ${column + span} column(s) but columns defines ${widths.length}`
-      );
+      throw new Error(`boxpdf table: row spans ${column + span} column(s) but columns defines ${widths.length}`);
     }
-    const width =
-      widths.slice(column, column + span).reduce((sum, w) => sum + w, 0) +
-      columnGap * Math.max(0, span - 1);
+    const width = widths.slice(column, column + span).reduce((sum, w) => sum + w, 0) + columnGap * Math.max(0, span - 1);
     shells.push(
       buildCellShell(
         cell,
         width,
         padding,
         borderCollapse,
-        borderCollapse === "collapse"
+        borderCollapse === 'collapse'
           ? collapsedCellBorderSides(cell, rowIndex, rowCount, column, column + span, widths.length)
-          : undefined
-      )
+          : undefined,
+      ),
     );
     column += span;
   }
   if (column !== widths.length) {
-    throw new Error(
-      `boxpdf table: row covers ${column} column(s) but columns defines ${widths.length}`
-    );
+    throw new Error(`boxpdf table: row covers ${column} column(s) but columns defines ${widths.length}`);
   }
   const rowHeight = shells.reduce((max, shell) => Math.max(max, measure(shell, totalWidth).height), 0);
   return hstack(
     { width: totalWidth, gap: columnGap },
-    ...shells.map((shell) =>
-      shell.kind === "vstack"
-        ? { ...shell, style: { ...shell.style, height: rowHeight } }
-        : shell
-    )
+    ...shells.map((shell) => (shell.kind === 'vstack' ? { ...shell, style: { ...shell.style, height: rowHeight } } : shell)),
   );
 }
 
@@ -297,7 +281,7 @@ export function table(options: TableOptions): Node {
     footer,
     cellPadding = { top: 6, bottom: 6 },
     columnGap = 12,
-    borderCollapse = "separate",
+    borderCollapse = 'separate',
     padding,
     rowDivider,
     headerDivider = rowDivider,
@@ -306,37 +290,37 @@ export function table(options: TableOptions): Node {
     border,
     borderSides,
     borderRadius,
-    margin
+    margin,
   } = options;
 
   const pad = edges(padding);
   // If no explicit width, fall back to the sum of fixed columns + gaps + padding.
-  const fixedSum = columns.reduce((sum, col) => sum + (typeof col.width === "number" ? col.width : 0), 0);
+  const fixedSum = columns.reduce((sum, col) => sum + (typeof col.width === 'number' ? col.width : 0), 0);
   const gapSum = columnGap * Math.max(0, columns.length - 1);
   const fallbackWidth = fixedSum + gapSum + pad.left + pad.right;
   const totalWidth = width ?? fallbackWidth;
   const innerWidth = totalWidth - pad.left - pad.right;
 
-  const effectiveColumnGap = borderCollapse === "collapse" ? 0 : columnGap;
+  const effectiveColumnGap = borderCollapse === 'collapse' ? 0 : columnGap;
   const widths = resolveColumnWidths(columns, innerWidth, effectiveColumnGap);
   const children: Node[] = [];
-  const tableRows = [
-    ...(header ? [header] : []),
-    ...rows,
-    ...(footer ? [footer] : [])
-  ];
+  const tableRows = [...(header ? [header] : []), ...rows, ...(footer ? [footer] : [])];
   let rowIndex = 0;
 
   if (header) {
-    children.push(buildRow(header, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length));
+    children.push(
+      buildRow(header, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length),
+    );
     const d = dividerNode(headerDivider);
-    if (d && borderCollapse !== "collapse") children.push(d);
+    if (d && borderCollapse !== 'collapse') children.push(d);
   }
   const headerCount = children.length;
 
   rows.forEach((row, i) => {
-    children.push(buildRow(row, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length));
-    if (rowDivider && i < rows.length - 1 && borderCollapse !== "collapse") {
+    children.push(
+      buildRow(row, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length),
+    );
+    if (rowDivider && i < rows.length - 1 && borderCollapse !== 'collapse') {
       const d = dividerNode(rowDivider);
       if (d) children.push(d);
     }
@@ -345,20 +329,19 @@ export function table(options: TableOptions): Node {
   let footerCount = 0;
   if (footer) {
     const d = dividerNode(footerDivider);
-    if (d && borderCollapse !== "collapse") {
+    if (d && borderCollapse !== 'collapse') {
       children.push(d);
       footerCount += 1;
     }
-    children.push(buildRow(footer, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length));
+    children.push(
+      buildRow(footer, widths, effectiveColumnGap, cellPadding, innerWidth, borderCollapse, rowIndex++, tableRows.length),
+    );
     footerCount += 1;
   }
 
-  const node = vstack(
-    { width: totalWidth, padding, background, border, borderSides, borderRadius, margin },
-    ...children
-  );
-  if (node.kind === "vstack") {
-    node.fragmentation = { kind: "table", headerCount, footerCount };
+  const node = vstack({ width: totalWidth, padding, background, border, borderSides, borderRadius, margin }, ...children);
+  if (node.kind === 'vstack') {
+    node.fragmentation = { kind: 'table', headerCount, footerCount };
   }
   return node;
 }

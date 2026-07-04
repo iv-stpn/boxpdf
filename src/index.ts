@@ -7,6 +7,35 @@
  * Workers, Deno, browsers).
  */
 
+export type { PDFFont, PDFImage, PDFPage } from 'pdf-lib';
+// Re-export the pdf-lib symbols you need on the common path so a basic
+// document needs no direct `pdf-lib` import. pdf-lib is a peer dependency.
+export { PDFDocument, StandardFonts } from 'pdf-lib';
+export {
+  type AssetSource,
+  embedFont,
+  type LoadFontOptions,
+  loadFont,
+  loadImage,
+  type StandardFontFamily,
+  type StandardFontSet,
+  standardFonts,
+} from './assets';
+export { Colors, hex, rgb255 } from './colors';
+export type {
+  DocumentMetadata,
+  FlowOptions,
+  PageContext,
+  PageOptions,
+  PageSize,
+  RenderFlowProfileCallback,
+  RenderFlowProfileEvent,
+} from './document';
+export { flowToPdf, PageSizes, pageContent, pageInner, renderFlow, renderToPdf } from './document';
+export { formatCurrency } from './format';
+export type { MainAxis, MainAxisLayout, MeasureProfileEvent } from './measure';
+export { measure, measureContent, resolveMainAxis } from './measure';
+export type { TextOptions } from './nodes';
 export {
   aspectRatio,
   flex,
@@ -25,11 +54,8 @@ export {
   svgPath,
   text,
   vline,
-  vstack
-} from "./nodes.js";
-export { table } from "./table.js";
-export type { CellVerticalAlign, ColumnSpec, ColumnWidth, TableCell, TableCellInput, TableDivider, TableOptions } from "./table.js";
-export type { TextOptions } from "./nodes.js";
+  vstack,
+} from './nodes';
 export type {
   InlineNodeRun,
   InlineVerticalAlign,
@@ -39,65 +65,44 @@ export type {
   ParagraphLayout,
   ParagraphProps,
   ParagraphRun,
-  TextRunStyle
-} from "./paragraph.js";
-
-export { measure, measureContent, resolveMainAxis } from "./measure.js";
-export type { MainAxis, MainAxisLayout, MeasureProfileEvent } from "./measure.js";
-export { render, type RenderOptions } from "./render.js";
-export { renderFlow, renderToPdf, flowToPdf, PageSizes, pageInner, pageContent } from "./document.js";
-
-// Re-export the pdf-lib symbols you need on the common path so a basic
-// document needs no direct `pdf-lib` import. pdf-lib is a peer dependency.
-export { PDFDocument, StandardFonts } from "pdf-lib";
-export type { PDFFont, PDFImage, PDFPage } from "pdf-lib";
-
-export { streamFlow, nodeAdapter } from "./stream.js";
-export type { StreamFlowOptions, StreamPageContext } from "./stream.js";
-export type {
-  PageOptions,
-  FlowOptions,
-  PageSize,
-  PageContext,
-  RenderFlowProfileCallback,
-  RenderFlowProfileEvent,
-  DocumentMetadata
-} from "./document.js";
-
-export { Colors, hex, rgb255 } from "./colors.js";
-export { formatCurrency } from "./format.js";
-export { defineStyles } from "./styles.js";
-export { embedFont, loadFont, loadImage, standardFonts, type AssetSource, type LoadFontOptions, type StandardFontSet, type StandardFontFamily } from "./assets.js";
+  TextRunStyle,
+} from './paragraph';
+export { type RenderOptions, render } from './render';
+export type { StreamFlowOptions, StreamPageContext } from './stream';
+export { nodeAdapter, streamFlow } from './stream';
+export { defineStyles } from './styles';
+export type { CellVerticalAlign, ColumnSpec, ColumnWidth, TableCell, TableCellInput, TableDivider, TableOptions } from './table';
+export { table } from './table';
 export type {
   Theme,
   ThemeColors,
-  ThemeSpacing,
-  ThemeRadii,
-  ThemeType,
+  ThemedTextStyle,
   ThemeFonts,
-  ThemedTextStyle
-} from "./theme.js";
-export { cleanTheme } from "./themes/clean.js";
-export { stripeTheme } from "./themes/stripe.js";
-export { editorialTheme } from "./themes/editorial.js";
-export { brutalistTheme } from "./themes/brutalist.js";
+  ThemeRadii,
+  ThemeSpacing,
+  ThemeType,
+} from './theme';
+export { brutalistTheme } from './themes/brutalist';
+export { cleanTheme } from './themes/clean';
+export { editorialTheme } from './themes/editorial';
+export { stripeTheme } from './themes/stripe';
 
 export type {
   Align,
   BackgroundImage,
   Border,
   BorderSides,
-  BreakInside,
   BoxStyle,
+  BreakInside,
   CrossAxis,
   Edges,
   EdgesInput,
+  Fragmentation,
   Justify,
   Node,
   Overflow,
   Position,
-  Fragmentation,
   RGB,
   Size,
-  TextProps
-} from "./types.js";
+  TextProps,
+} from './types';

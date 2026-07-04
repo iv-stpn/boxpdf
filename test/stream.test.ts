@@ -1,26 +1,15 @@
-import { describe, expect, it, beforeAll, vi } from "vitest";
-import { PassThrough } from "node:stream";
-import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
-import {
-  PageSizes,
-  hline,
-  hstack,
-  link,
-  nodeAdapter,
-  pageInner,
-  streamFlow,
-  text,
-  vstack,
-  type Node
-} from "../src/index.js";
+import { PassThrough } from 'node:stream';
+import { PDFDocument, type PDFFont, StandardFonts } from 'pdf-lib';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { type Node, nodeAdapter, PageSizes, pageInner, streamFlow, text } from '../src/index';
 
-let font: PDFFont;
-let bold: PDFFont;
+let _font: PDFFont;
+let _bold: PDFFont;
 
 beforeAll(async () => {
   const tmp = await PDFDocument.create({ updateMetadata: false });
-  font = await tmp.embedFont(StandardFonts.Helvetica);
-  bold = await tmp.embedFont(StandardFonts.HelveticaBold);
+  _font = await tmp.embedFont(StandardFonts.Helvetica);
+  _bold = await tmp.embedFont(StandardFonts.HelveticaBold);
 });
 
 function collector() {
@@ -28,7 +17,7 @@ function collector() {
   const writable = new WritableStream<Uint8Array>({
     write(c) {
       chunks.push(c);
-    }
+    },
   });
   function bytes(): Uint8Array {
     const total = chunks.reduce((s, c) => s + c.length, 0);
@@ -54,33 +43,31 @@ async function newDocWithFonts(): Promise<{
   return { pdf, font: f, bold: b };
 }
 
-describe("streamFlow basics", () => {
-  it("produces a valid PDF byte stream starting with %PDF- and ending with %%EOF", async () => {
+describe('streamFlow basics', () => {
+  it('produces a valid PDF byte stream starting with %PDF- and ending with %%EOF', async () => {
     const { pdf, font } = await newDocWithFonts();
     const { writable, bytes } = collector();
-    const { pageCount } = await streamFlow(
-      pdf,
-      writable,
-      [text("hello stream", { size: 14, font })],
-      { size: PageSizes.Letter, margin: 36 }
-    );
+    const { pageCount } = await streamFlow(pdf, writable, [text('hello stream', { size: 14, font })], {
+      size: PageSizes.Letter,
+      margin: 36,
+    });
     expect(pageCount).toBe(1);
     const out = bytes();
     const head = new TextDecoder().decode(out.slice(0, 8));
-    expect(head).toBe("%PDF-1.7");
+    expect(head).toBe('%PDF-1.7');
     const tail = new TextDecoder().decode(out.slice(out.length - 6));
-    expect(tail).toBe("%%EOF\n");
+    expect(tail).toBe('%%EOF\n');
     // Reload via pdf-lib to confirm structural validity.
     const reloaded = await PDFDocument.load(out);
     expect(reloaded.getPageCount()).toBe(1);
   });
 
-  it("handles 0 nodes by emitting a valid 0-page document", async () => {
+  it('handles 0 nodes by emitting a valid 0-page document', async () => {
     const { pdf } = await newDocWithFonts();
     const { writable, bytes } = collector();
     const { pageCount } = await streamFlow(pdf, writable, [], {
       size: PageSizes.Letter,
-      margin: 36
+      margin: 36,
     });
     expect(pageCount).toBe(0);
     const out = bytes();
@@ -88,7 +75,7 @@ describe("streamFlow basics", () => {
     expect(reloaded.getPageCount()).toBe(0);
   });
 
-  it("paginates across multiple pages when content overflows", async () => {
+  it('paginates across multiple pages when content overflows', async () => {
     const { pdf, font } = await newDocWithFonts();
     const INNER = pageInner(PageSizes.Letter, 36);
     const nodes: Node[] = [];
@@ -98,14 +85,14 @@ describe("streamFlow basics", () => {
     const { writable, bytes } = collector();
     const { pageCount } = await streamFlow(pdf, writable, nodes, {
       size: PageSizes.Letter,
-      margin: 36
+      margin: 36,
     });
     expect(pageCount).toBeGreaterThan(1);
     const reloaded = await PDFDocument.load(bytes());
     expect(reloaded.getPageCount()).toBe(pageCount);
   });
 
-  it("accepts async iterables", async () => {
+  it('accepts async iterables', async () => {
     const { pdf, font } = await newDocWithFonts();
     async function* gen(): AsyncIterable<Node> {
       for (let i = 0; i < 3; i++) {
@@ -115,15 +102,15 @@ describe("streamFlow basics", () => {
     const { writable, bytes } = collector();
     const { pageCount } = await streamFlow(pdf, writable, gen(), {
       size: PageSizes.Letter,
-      margin: 36
+      margin: 36,
     });
     expect(pageCount).toBe(1);
     expect(bytes().byteLength).toBeGreaterThan(500);
   });
 });
 
-describe("streamFlow headers and footers", () => {
-  it("renders headers and footers on every page", async () => {
+describe('streamFlow headers and footers', () => {
+  it('renders headers and footers on every page', async () => {
     const { pdf, font, bold } = await newDocWithFonts();
     const INNER = pageInner(PageSizes.Letter, 36);
     const nodes: Node[] = [];
@@ -137,48 +124,48 @@ describe("streamFlow headers and footers", () => {
       size: PageSizes.Letter,
       margin: 36,
       header: (ctx) => text(`Header — page ${ctx.pageNumber}`, { size: 9, font: bold }),
-      footer: (ctx) => text(`Footer — page ${ctx.pageNumber}`, { size: 9, font })
+      footer: (ctx) => text(`Footer — page ${ctx.pageNumber}`, { size: 9, font }),
     });
     expect(pageCount).toBeGreaterThan(1);
     const reloaded = await PDFDocument.load(bytes());
     expect(reloaded.getPageCount()).toBe(pageCount);
   });
 
-  it("accessing ctx.totalPages from a header callback throws", async () => {
+  it('accessing ctx.totalPages from a header callback throws', async () => {
     const { pdf, font } = await newDocWithFonts();
     const { writable } = collector();
     await expect(
-      streamFlow(pdf, writable, [text("x", { size: 12, font })], {
+      streamFlow(pdf, writable, [text('x', { size: 12, font })], {
         size: PageSizes.Letter,
         margin: 36,
         header: (ctx) => {
           const total = (ctx as unknown as { totalPages: number }).totalPages;
           return text(`Page ${ctx.pageNumber} of ${total}`, { size: 9, font });
-        }
-      })
+        },
+      }),
     ).rejects.toThrow(/totalPages/);
   });
 });
 
-describe("streamFlow mid-stream embed detection", () => {
-  it("throws when a font is embedded mid-stream (inside the async iterable)", async () => {
+describe('streamFlow mid-stream embed detection', () => {
+  it('throws when a font is embedded mid-stream (inside the async iterable)', async () => {
     const { pdf, font } = await newDocWithFonts();
     const { writable } = collector();
     async function* gen(): AsyncIterable<Node> {
-      yield text("first page", { size: 12, font });
+      yield text('first page', { size: 12, font });
       // Mid-stream embed — should be caught by detection.
       await pdf.embedFont(StandardFonts.Courier);
-      yield text("second page", { size: 12, font });
+      yield text('second page', { size: 12, font });
     }
-    await expect(
-      streamFlow(pdf, writable, gen(), { size: PageSizes.Letter, margin: 36 })
-    ).rejects.toThrow(/streamFlow|after streamFlow|mid-stream|Embed/i);
+    await expect(streamFlow(pdf, writable, gen(), { size: PageSizes.Letter, margin: 36 })).rejects.toThrow(
+      /streamFlow|after streamFlow|mid-stream|Embed/i,
+    );
   });
 });
 
-describe("streamFlow output equivalence", () => {
-  it("byte size stays within 15% of renderFlow + pdf.save() for the same content", async () => {
-    const { renderFlow } = await import("../src/index.js");
+describe('streamFlow output equivalence', () => {
+  it('byte size stays within 15% of renderFlow + pdf.save() for the same content', async () => {
+    const { renderFlow } = await import('../src/index');
     // Build twice, render each way.
     async function build(): Promise<{ pdf: PDFDocument; nodes: Node[] }> {
       const { pdf, font, bold } = await newDocWithFonts();
@@ -208,7 +195,7 @@ describe("streamFlow output equivalence", () => {
     expect(ratio).toBeLessThanOrEqual(1.15);
   });
 
-  it("shared fonts are emitted exactly once across many pages", async () => {
+  it('shared fonts are emitted exactly once across many pages', async () => {
     const { pdf, font, bold } = await newDocWithFonts();
     const INNER = pageInner(PageSizes.Letter, 36);
     const nodes: Node[] = [];
@@ -222,9 +209,9 @@ describe("streamFlow output equivalence", () => {
     await streamFlow(pdf, writable, nodes, {
       size: PageSizes.Letter,
       margin: 36,
-      objectsPerStream: 1
+      objectsPerStream: 1,
     });
-    const out = new TextDecoder("latin1").decode(bytes());
+    const out = new TextDecoder('latin1').decode(bytes());
     // Negative lookahead (?!-) so /Helvetica doesn't also match /Helvetica-Bold.
     const helvCount = (out.match(/\/BaseFont \/Helvetica(?!-)/g) ?? []).length;
     const boldCount = (out.match(/\/BaseFont \/Helvetica-Bold\b/g) ?? []).length;
@@ -232,63 +219,60 @@ describe("streamFlow output equivalence", () => {
     expect(boldCount).toBe(1);
   });
 
-  it("respects objectsPerStream = 1 (no ObjStm packing)", async () => {
+  it('respects objectsPerStream = 1 (no ObjStm packing)', async () => {
     const { pdf, font } = await newDocWithFonts();
     const { writable, bytes } = collector();
-    await streamFlow(
-      pdf,
-      writable,
-      [text("hi", { size: 12, font })],
-      { size: PageSizes.Letter, margin: 36, objectsPerStream: 1 }
-    );
-    const out = new TextDecoder("latin1").decode(bytes());
+    await streamFlow(pdf, writable, [text('hi', { size: 12, font })], {
+      size: PageSizes.Letter,
+      margin: 36,
+      objectsPerStream: 1,
+    });
+    const out = new TextDecoder('latin1').decode(bytes());
     // With objectsPerStream=1, no /Type /ObjStm objects should appear.
-    expect(out).not.toContain("/Type /ObjStm");
+    expect(out).not.toContain('/Type /ObjStm');
     // Still has /Type /XRef (we always use a cross-ref stream).
-    expect(out).toContain("/Type /XRef");
+    expect(out).toContain('/Type /XRef');
   });
 });
 
-describe("nodeAdapter", () => {
-  it("round-trips bytes through a Node Writable", async () => {
+describe('nodeAdapter', () => {
+  it('round-trips bytes through a Node Writable', async () => {
     const { pdf, font } = await newDocWithFonts();
     const sink = new PassThrough();
     const chunks: Buffer[] = [];
-    sink.on("data", (c: Buffer) => chunks.push(c));
-    const done = new Promise<void>((resolve) => sink.on("end", () => resolve()));
+    sink.on('data', (c: Buffer) => chunks.push(c));
+    const done = new Promise<void>((resolve) => sink.on('end', () => resolve()));
 
-    await streamFlow(
-      pdf,
-      nodeAdapter(sink),
-      [text("through node stream", { size: 14, font })],
-      { size: PageSizes.Letter, margin: 36 }
-    );
+    await streamFlow(pdf, nodeAdapter(sink), [text('through node stream', { size: 14, font })], {
+      size: PageSizes.Letter,
+      margin: 36,
+    });
     await done;
     const combined = Buffer.concat(chunks);
-    expect(combined.subarray(0, 8).toString()).toBe("%PDF-1.7");
-    expect(combined.subarray(combined.length - 6).toString()).toBe("%%EOF\n");
+    expect(combined.subarray(0, 8).toString()).toBe('%PDF-1.7');
+    expect(combined.subarray(combined.length - 6).toString()).toBe('%%EOF\n');
     const reloaded = await PDFDocument.load(combined);
     expect(reloaded.getPageCount()).toBe(1);
   });
 });
 
-describe("streamFlow error handling", () => {
-  it("aborts the writable when the iterable throws", async () => {
+describe('streamFlow error handling', () => {
+  it('aborts the writable when the iterable throws', async () => {
     const { pdf, font } = await newDocWithFonts();
     let aborted = false;
     const writable = new WritableStream<Uint8Array>({
       write() {},
       abort() {
         aborted = true;
-      }
+      },
     });
     async function* gen(): AsyncIterable<Node> {
-      yield text("first", { size: 12, font });
-      throw new Error("intentional iterator failure");
+      yield text('first', { size: 12, font });
+      throw new Error('intentional iterator failure');
     }
-    await expect(
-      streamFlow(pdf, writable, gen(), { size: PageSizes.Letter, margin: 36 })
-    ).rejects.toThrow(/intentional iterator failure/);
+    await expect(streamFlow(pdf, writable, gen(), { size: PageSizes.Letter, margin: 36 })).rejects.toThrow(
+      /intentional iterator failure/,
+    );
     expect(aborted).toBe(true);
   });
 });

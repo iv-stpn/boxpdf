@@ -1,14 +1,6 @@
-import type { PDFFont, PDFImage } from "pdf-lib";
-import type {
-  BoxStyle,
-  CrossAxis,
-  EdgesInput,
-  Justify,
-  Node,
-  RGB,
-  TextProps
-} from "./types.js";
-import type { InlineNodeRun, ParagraphItem, ParagraphProps, ParagraphRun, TextRunStyle } from "./paragraph.js";
+import type { PDFFont, PDFImage } from 'pdf-lib';
+import type { InlineNodeRun, ParagraphItem, ParagraphProps, ParagraphRun, TextRunStyle } from './paragraph';
+import type { BoxStyle, CrossAxis, EdgesInput, Justify, Node, RGB, TextProps } from './types';
 
 type StackOptions = BoxStyle & {
   gap?: number;
@@ -22,13 +14,13 @@ type FlexItemOptions = {
 };
 
 export function vstack(options: StackOptions, ...children: Node[]): Node {
-  const { gap = 0, justify = "start", align = "start", wrap: _wrap, ...style } = options;
-  return { kind: "vstack", children, style, gap, justify, align };
+  const { gap = 0, justify = 'start', align = 'start', wrap: _wrap, ...style } = options;
+  return { kind: 'vstack', children, style, gap, justify, align };
 }
 
 export function hstack(options: StackOptions, ...children: Node[]): Node {
-  const { gap = 0, justify = "start", align = "start", wrap = false, ...style } = options;
-  return { kind: "hstack", children, style, gap, justify, align, wrap };
+  const { gap = 0, justify = 'start', align = 'start', wrap = false, ...style } = options;
+  return { kind: 'hstack', children, style, gap, justify, align, wrap };
 }
 
 /** Convenience: a vstack with no styling, just to group children. */
@@ -42,19 +34,16 @@ export function group(...children: Node[]): Node {
  * group is pushed to the next page intact. Use it to keep
  * subtotal/tax/total triples together, table-row + its continuation, etc.
  */
-export function keepTogether(
-  options: { gap?: number; margin?: import("./types.js").EdgesInput },
-  ...children: Node[]
-): Node {
+export function keepTogether(options: { gap?: number; margin?: import('./types').EdgesInput }, ...children: Node[]): Node {
   const { gap = 0, margin } = options;
-  return vstack({ gap, margin, breakInside: "avoid" }, ...children);
+  return vstack({ gap, margin, breakInside: 'avoid' }, ...children);
 }
 
 export interface TextOptions extends FlexItemOptions {
   size: number;
   font: PDFFont;
   color?: RGB;
-  align?: "left" | "center" | "right";
+  align?: 'left' | 'center' | 'right';
   width?: number;
   wrap?: boolean;
   lineHeight?: number;
@@ -73,7 +62,7 @@ export function text(content: string, options: TextOptions): Node {
     size: options.size,
     font: options.font,
     color: options.color,
-    align: options.align ?? "left",
+    align: options.align ?? 'left',
     width: options.width,
     wrap: options.wrap,
     lineHeight: options.lineHeight,
@@ -85,9 +74,9 @@ export function text(content: string, options: TextOptions): Node {
     breakWords: options.breakWords,
     letterSpacing: options.letterSpacing,
     opacity: options.opacity,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
-  return { kind: "text", text: content, props };
+  return { kind: 'text', text: content, props };
 }
 
 export function run(content: string, style: TextRunStyle): ParagraphRun {
@@ -98,50 +87,53 @@ export function linkRun(content: string, style: TextRunStyle, href: string): Par
   return { text: content, style, href };
 }
 
-export function inlineNode(node: Node, options?: {
-  width?: number;
-  height?: number;
-  verticalAlign?: InlineNodeRun["verticalAlign"];
-  href?: string;
-}): InlineNodeRun {
+export function inlineNode(
+  node: Node,
+  options?: {
+    width?: number;
+    height?: number;
+    verticalAlign?: InlineNodeRun['verticalAlign'];
+    href?: string;
+  },
+): InlineNodeRun {
   return {
     node,
     width: options?.width,
     height: options?.height,
     verticalAlign: options?.verticalAlign,
-    href: options?.href
+    href: options?.href,
   };
 }
 
 export function paragraph(options: ParagraphProps, ...runs: ParagraphItem[]): Node {
   return {
-    kind: "paragraph",
+    kind: 'paragraph',
     runs,
     props: {
       width: options.width,
-      align: options.align ?? "left",
+      align: options.align ?? 'left',
       lineHeight: options.lineHeight,
       margin: options.margin,
       paddingLeft: options.paddingLeft,
       textIndent: options.textIndent,
       wrap: options.wrap,
       floats: options.floats,
-      alignSelf: options.alignSelf
-    }
+      alignSelf: options.alignSelf,
+    },
   };
 }
 
 export function image(
   pdfImage: PDFImage,
-  options: { width: number; height: number; margin?: EdgesInput } & FlexItemOptions
+  options: { width: number; height: number; margin?: EdgesInput } & FlexItemOptions,
 ): Node {
   return {
-    kind: "image",
+    kind: 'image',
     image: pdfImage,
     width: options.width,
     height: options.height,
     margin: options.margin,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
 }
 
@@ -150,27 +142,27 @@ export function imageFit(
   options: {
     width: number;
     height: number;
-    fit?: "contain" | "cover";
+    fit?: 'contain' | 'cover';
     margin?: EdgesInput;
-  } & FlexItemOptions
+  } & FlexItemOptions,
 ): Node {
   if (options.width <= 0 || options.height <= 0) {
-    throw new Error("boxpdf imageFit: width and height must be positive");
+    throw new Error('boxpdf imageFit: width and height must be positive');
   }
-  const fit = options.fit ?? "contain";
+  const fit = options.fit ?? 'contain';
   const imageWidth = pdfImage.width;
   const imageHeight = pdfImage.height;
   if (imageWidth <= 0 || imageHeight <= 0) {
-    throw new Error("boxpdf imageFit: image dimensions must be positive");
+    throw new Error('boxpdf imageFit: image dimensions must be positive');
   }
   const scale =
-    fit === "cover"
+    fit === 'cover'
       ? Math.max(options.width / imageWidth, options.height / imageHeight)
       : Math.min(options.width / imageWidth, options.height / imageHeight);
   const fittedWidth = imageWidth * scale;
   const fittedHeight = imageHeight * scale;
   return {
-    kind: "imageBox",
+    kind: 'imageBox',
     image: pdfImage,
     width: options.width,
     height: options.height,
@@ -179,53 +171,49 @@ export function imageFit(
     offsetX: (options.width - fittedWidth) / 2,
     offsetY: (options.height - fittedHeight) / 2,
     margin: options.margin,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
 }
 
 export function aspectRatio(
   ratio: number,
-  options: { width: number; height?: never } | { height: number; width?: never }
+  options: { width: number; height?: never } | { height: number; width?: never },
 ): { width: number; height: number } {
   if (ratio <= 0 || !Number.isFinite(ratio)) {
-    throw new Error("boxpdf aspectRatio: ratio must be a positive finite number");
+    throw new Error('boxpdf aspectRatio: ratio must be a positive finite number');
   }
   if (options.width !== undefined) return { width: options.width, height: options.width / ratio };
   return { width: options.height * ratio, height: options.height };
 }
 
 export function spacer(size: number, options?: { grow?: number; shrink?: number } & FlexItemOptions): Node {
-  return { kind: "spacer", size, grow: options?.grow, shrink: options?.shrink, alignSelf: options?.alignSelf };
+  return { kind: 'spacer', size, grow: options?.grow, shrink: options?.shrink, alignSelf: options?.alignSelf };
 }
 
 /** A flexible spacer that absorbs leftover space along the main axis. */
 export function flex(weight = 1, options?: FlexItemOptions): Node {
-  return { kind: "spacer", size: 0, grow: weight, alignSelf: options?.alignSelf };
+  return { kind: 'spacer', size: 0, grow: weight, alignSelf: options?.alignSelf };
 }
 
-export function hline(
-  options: { color: RGB; thickness?: number; width?: number; margin?: EdgesInput } & FlexItemOptions
-): Node {
+export function hline(options: { color: RGB; thickness?: number; width?: number; margin?: EdgesInput } & FlexItemOptions): Node {
   return {
-    kind: "hline",
+    kind: 'hline',
     color: options.color,
     thickness: options.thickness ?? 1,
     width: options.width,
     margin: options.margin,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
 }
 
-export function vline(
-  options: { color: RGB; thickness?: number; height?: number; margin?: EdgesInput } & FlexItemOptions
-): Node {
+export function vline(options: { color: RGB; thickness?: number; height?: number; margin?: EdgesInput } & FlexItemOptions): Node {
   return {
-    kind: "vline",
+    kind: 'vline',
     color: options.color,
     thickness: options.thickness ?? 1,
     height: options.height,
     margin: options.margin,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
 }
 
@@ -246,18 +234,20 @@ export function vline(
  *     borderColor: hex("#16a34a"), borderWidth: 2
  *   })
  */
-export function svgPath(options: {
-  d: string;
-  width: number;
-  height: number;
-  scale?: number;
-  color?: RGB;
-  borderColor?: RGB;
-  borderWidth?: number;
-  margin?: EdgesInput;
-} & FlexItemOptions): Node {
+export function svgPath(
+  options: {
+    d: string;
+    width: number;
+    height: number;
+    scale?: number;
+    color?: RGB;
+    borderColor?: RGB;
+    borderWidth?: number;
+    margin?: EdgesInput;
+  } & FlexItemOptions,
+): Node {
   return {
-    kind: "svgPath",
+    kind: 'svgPath',
     d: options.d,
     width: options.width,
     height: options.height,
@@ -266,7 +256,7 @@ export function svgPath(options: {
     borderColor: options.borderColor,
     borderWidth: options.borderWidth,
     margin: options.margin,
-    alignSelf: options.alignSelf
+    alignSelf: options.alignSelf,
   };
 }
 
@@ -280,9 +270,6 @@ export function svgPath(options: {
  *     text("Manage booking", { size: 11, font, color: hex("#0066cc"), underline: true })
  *   )
  */
-export function link(
-  options: { href: string; margin?: EdgesInput } & FlexItemOptions,
-  child: Node
-): Node {
-  return { kind: "link", href: options.href, child, margin: options.margin, alignSelf: options.alignSelf };
+export function link(options: { href: string; margin?: EdgesInput } & FlexItemOptions, child: Node): Node {
+  return { kind: 'link', href: options.href, child, margin: options.margin, alignSelf: options.alignSelf };
 }

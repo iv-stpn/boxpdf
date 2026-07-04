@@ -1,10 +1,6 @@
-import type { PDFDocument, PDFFont } from "pdf-lib";
-import {
-  tiktokSansRegularBase64,
-  tiktokSansBoldBase64,
-  tiktokSansItalicBase64
-} from "./bytes/tiktok-sans-bytes.js";
-import { loadFont } from "../assets.js";
+import type { PDFDocument, PDFFont } from 'pdf-lib';
+import { loadFont } from '../assets';
+import { tiktokSansBoldBase64, tiktokSansItalicBase64, tiktokSansRegularBase64 } from './bytes/tiktok-sans-bytes';
 
 /**
  * TikTok Sans Regular (Latin + Latin-1 + common punctuation + currency, ~81 KB subset).
@@ -41,7 +37,7 @@ export const tiktokSansItalic: string = tiktokSansItalicBase64;
  */
 export async function embedTikTokSans(
   pdf: PDFDocument,
-  options: { italic?: boolean; tabularFigures?: boolean } = {}
+  options: { italic?: boolean; tabularFigures?: boolean } = {},
 ): Promise<{
   font: PDFFont;
   bold: PDFFont;
@@ -56,11 +52,7 @@ export async function embedTikTokSans(
   const font = await loadFont(pdf, tiktokSans);
   const bold = await loadFont(pdf, tiktokSansBold);
   const italic = options.italic ? await loadFont(pdf, tiktokSansItalic) : undefined;
-  const tabularFont = options.tabularFigures
-    ? await loadFont(pdf, tiktokSans, { features: { tnum: true } })
-    : undefined;
-  const tabularBold = options.tabularFigures
-    ? await loadFont(pdf, tiktokSansBold, { features: { tnum: true } })
-    : undefined;
+  const tabularFont = options.tabularFigures ? await loadFont(pdf, tiktokSans, { features: { tnum: true } }) : undefined;
+  const tabularBold = options.tabularFigures ? await loadFont(pdf, tiktokSansBold, { features: { tnum: true } }) : undefined;
   return { font, bold, italic, tabularFont, tabularBold };
 }

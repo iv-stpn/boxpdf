@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { spawnSync } from "node:child_process";
-import { readFileSync, existsSync } from "node:fs";
-import { PDFDocument } from "pdf-lib";
-import { resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { PDFDocument } from 'pdf-lib';
+import { describe, expect, it } from 'vitest';
 
-const ROOT = resolve(fileURLToPath(import.meta.url), "../..");
+const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 
 interface TemplateCase {
   name: string;
@@ -16,17 +16,23 @@ interface TemplateCase {
 }
 
 const templates: TemplateCase[] = [
-  { name: "receipt", script: "templates/receipt.ts", out: "fixtures/receipt.pdf", minPages: 1, maxPages: 1 },
-  { name: "boarding pass", script: "templates/boarding-pass.ts", out: "fixtures/boarding-pass.pdf", minPages: 1, maxPages: 1 },
-  { name: "resume", script: "templates/resume.ts", out: "fixtures/resume.pdf", minPages: 1, maxPages: 3 },
-  { name: "order confirmation", script: "templates/order-confirmation.ts", out: "fixtures/order-confirmation.pdf", minPages: 1, maxPages: 1 },
-  { name: "certificate", script: "templates/certificate.ts", out: "fixtures/certificate.pdf", minPages: 1, maxPages: 1 }
+  { name: 'receipt', script: 'templates/receipt.ts', out: 'fixtures/receipt.pdf', minPages: 1, maxPages: 1 },
+  { name: 'boarding pass', script: 'templates/boarding-pass.ts', out: 'fixtures/boarding-pass.pdf', minPages: 1, maxPages: 1 },
+  { name: 'resume', script: 'templates/resume.ts', out: 'fixtures/resume.pdf', minPages: 1, maxPages: 3 },
+  {
+    name: 'order confirmation',
+    script: 'templates/order-confirmation.ts',
+    out: 'fixtures/order-confirmation.pdf',
+    minPages: 1,
+    maxPages: 1,
+  },
+  { name: 'certificate', script: 'templates/certificate.ts', out: 'fixtures/certificate.pdf', minPages: 1, maxPages: 1 },
 ];
 
-describe("templates render to valid PDFs", () => {
+describe('templates render to valid PDFs', () => {
   for (const t of templates) {
     it(t.name, async () => {
-      const result = spawnSync("bun", [t.script], { cwd: ROOT, stdio: "pipe" });
+      const result = spawnSync('bun', [t.script], { cwd: ROOT, stdio: 'pipe' });
       if (result.status !== 0) {
         throw new Error(`Template ${t.name} failed:\n${result.stderr.toString()}`);
       }

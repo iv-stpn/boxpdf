@@ -1,5 +1,5 @@
-import type { PDFFont } from "pdf-lib";
-import type { BoxStyle, RGB, TextProps } from "./types.js";
+import type { PDFFont } from 'pdf-lib';
+import type { BoxStyle, RGB, TextProps } from './types';
 
 /**
  * Public-facing TextOptions shape (mirrors the one in nodes.ts but exported
@@ -9,7 +9,7 @@ export interface ThemedTextStyle {
   size: number;
   font: PDFFont;
   color?: RGB;
-  align?: "left" | "center" | "right";
+  align?: 'left' | 'center' | 'right';
   width?: number;
   lineHeight?: number;
   maxLines?: number;
@@ -118,22 +118,18 @@ export interface ThemeTokens {
  * {@link ThemeFonts} object (the preferred form) or the legacy positional
  * `(font, bold, italic?)` arguments, so both call styles keep working.
  */
-export function resolveThemeFonts(
-  fontOrFonts: PDFFont | ThemeFonts,
-  bold?: PDFFont,
-  italic?: PDFFont
-): ThemeFonts {
+export function resolveThemeFonts(fontOrFonts: PDFFont | ThemeFonts, bold?: PDFFont, italic?: PDFFont): ThemeFonts {
   if (isThemeFonts(fontOrFonts)) {
     // The object form satisfies the structural check via the presence of the
     // keys, but a JS caller can still pass `{ font, bold: undefined }`. Hold it
     // to the same contract as the positional form.
     if (!fontOrFonts.font || !fontOrFonts.bold) {
-      throw new Error("Theme factory needs both a regular and bold font: pass `{ font, bold }` (or `(font, bold)`).");
+      throw new Error('Theme factory needs both a regular and bold font: pass `{ font, bold }` (or `(font, bold)`).');
     }
     return fontOrFonts;
   }
   if (!bold) {
-    throw new Error("Theme factory needs a bold font: pass `(font, bold)` or `{ font, bold }`.");
+    throw new Error('Theme factory needs a bold font: pass `(font, bold)` or `{ font, bold }`.');
   }
   return { font: fontOrFonts, bold, italic };
 }
@@ -154,12 +150,12 @@ export function defineTheme(fonts: ThemeFontSlots, tokens: ThemeTokens): Theme {
     radii: tokens.radii,
     type: tokens.type,
     card: tokens.card,
-    hr: tokens.hr
+    hr: tokens.hr,
   };
 }
 
 function isThemeFonts(value: PDFFont | ThemeFonts): value is ThemeFonts {
-  return typeof value === "object" && value !== null && "font" in value && "bold" in value;
+  return typeof value === 'object' && value !== null && 'font' in value && 'bold' in value;
 }
 
 /**
@@ -172,11 +168,11 @@ export function styleToProps(style: ThemedTextStyle): TextProps {
     size: style.size,
     font: style.font,
     color: style.color,
-    align: style.align ?? "left",
+    align: style.align ?? 'left',
     width: style.width,
     lineHeight: style.lineHeight,
     maxLines: style.maxLines,
     underline: style.underline,
-    strikethrough: style.strikethrough
+    strikethrough: style.strikethrough,
   };
 }

@@ -10,32 +10,29 @@
  * default size.
  */
 import {
-  type PDFDocument,
-  type PDFObject,
+  PDFContentStream,
+  PDFCrossRefStream,
   PDFDict,
-  PDFArray,
-  PDFRef,
+  type PDFDocument,
+  PDFInvalidObject,
   PDFName,
   PDFNumber,
-  PDFStream,
-  PDFContentStream,
-  PDFInvalidObject,
+  type PDFObject,
   PDFObjectStream,
-  PDFCrossRefStream
-} from "pdf-lib";
+  PDFRef,
+  PDFStream,
+} from 'pdf-lib';
 
 /** Type guard for PDFRef objects (pdf-lib's indirect reference type). */
 function isPDFRef(value: unknown): value is PDFRef {
   return value instanceof PDFRef;
 }
-import { measure } from "./measure.js";
-import { render } from "./render.js";
-import { edges, type EdgesInput, type Node } from "./types.js";
-import {
-  PageSizes,
-  type PageSize,
-  type DocumentMetadata
-} from "./document.js";
+
+import { assertDefined } from './assert';
+import { type DocumentMetadata, type PageSize, PageSizes } from './document';
+import { measure } from './measure';
+import { render } from './render';
+import { type EdgesInput, edges, type Node } from './types';
 
 export interface StreamPageContext {
   /** Current page number, 1-indexed. */
@@ -85,7 +82,7 @@ export async function streamFlow(
   pdf: PDFDocument,
   writable: WritableStream<Uint8Array>,
   nodes: AsyncIterable<Node> | Iterable<Node>,
-  options: StreamFlowOptions = {}
+  options: StreamFlowOptions = {},
 ): Promise<{ pageCount: number }> {
   const size = options.size ?? PageSizes.Letter;
   const m = edges(options.margin);
@@ -107,12 +104,8 @@ export async function streamFlow(
   // Pre-measure header/footer. Constant across pages — same approximation
   // as renderFlow.
   const probeCtx = throwingCtx(1);
-  const headerHeight = options.header
-    ? measure(options.header(probeCtx), contentWidth).height
-    : 0;
-  const footerHeight = options.footer
-    ? measure(options.footer(probeCtx), contentWidth).height
-    : 0;
+  const headerHeight = options.header ? measure(options.header(probeCtx), contentWidth).height : 0;
+  const footerHeight = options.footer ? measure(options.footer(probeCtx), contentWidth).height : 0;
   const headerGap = options.header ? 12 : 0;
   const footerGap = options.footer ? 12 : 0;
   const contentTop = size.height - m.top - headerHeight - headerGap;
@@ -122,10 +115,10 @@ export async function streamFlow(
   // written LAST, not now. Everything else in the foundation snapshot is
   // stable (fonts, images already embedded).
   const catalogRoot = ctx.trailerInfo.Root;
-  if (!isPDFRef(catalogRoot)) throw new Error("PDF catalog root ref is missing");
+  if (!isPDFRef(catalogRoot)) throw new Error('PDF catalog root ref is missing');
   const catalogRef = catalogRoot;
-  const pagesDictRef = pdf.catalog.get(PDFName.of("Pages"));
-  if (!isPDFRef(pagesDictRef)) throw new Error("PDF pages dict ref is invalid");
+  const pagesDictRef = pdf.catalog.get(PDFName.of('Pages'));
+  if (!isPDFRef(pagesDictRef)) throw new Error('PDF pages dict ref is invalid');
   const deferredKeys = new Set<string>([refKey(catalogRef), refKey(pagesDictRef)]);
 
   // Foundation snapshot — anything currently in the context that isn't
@@ -153,13 +146,13 @@ export async function streamFlow(
     if (fc > initialFontCount) {
       throw new Error(
         `[boxpdf streamFlow] a font was embedded after streamFlow began. ` +
-          `Embed all fonts and images BEFORE calling streamFlow.`
+          `Embed all fonts and images BEFORE calling streamFlow.`,
       );
     }
     if (ic > initialImageCount) {
       throw new Error(
         `[boxpdf streamFlow] an image was embedded after streamFlow began. ` +
-          `Embed all fonts and images BEFORE calling streamFlow.`
+          `Embed all fonts and images BEFORE calling streamFlow.`,
       );
     }
   }
@@ -169,8 +162,8 @@ export async function streamFlow(
   // ascending order). We write objects to the stream as we go, then
   // build + emit the xref at the very end.
   type Entry =
-    | { kind: "uncompressed"; objNum: number; offset: number }
-    | { kind: "compressed"; objNum: number; objStmObjNum: number; index: number };
+    | { kind: 'uncompressed'; objNum: number; offset: number }
+    | { kind: 'compressed'; objNum: number; objStmObjNum: number; index: number };
   const xrefEntries: Entry[] = [];
 
   const writer = writable.getWriter();
@@ -189,7 +182,7 @@ export async function streamFlow(
   async function writeObject(ref: PDFRef, obj: PDFObject, recordXref: boolean, freeAfter: boolean): Promise<void> {
     const bytes = frameObject(ref, obj);
     if (recordXref) {
-      xrefEntries.push({ kind: "uncompressed", objNum: ref.objectNumber, offset });
+      xrefEntries.push({ kind: 'uncompressed', objNum: ref.objectNumber, offset });
     }
     await writeBytes(bytes);
     handledKeys.add(refKey(ref));
@@ -202,13 +195,12 @@ export async function streamFlow(
     compressibleBuffer.length = 0;
     const objStmRef = ctx.nextRef();
     const objStm = PDFObjectStream.withContextAndObjects(ctx, chunk, true);
-    for (let i = 0; i < chunk.length; i++) {
-      const [r] = chunk[i]!;
+    for (const [i, [r]] of chunk.entries()) {
       xrefEntries.push({
-        kind: "compressed",
+        kind: 'compressed',
         objNum: r.objectNumber,
         objStmObjNum: objStmRef.objectNumber,
-        index: i
+        index: i,
       });
       // Already in handledKeys from the buffer step; keep ctx entry alive
       // for pdf-lib's bookkeeping (page tree traversals etc).
@@ -232,11 +224,7 @@ export async function streamFlow(
     const key = refKey(ref);
     if (handledKeys.has(key)) return;
     if (deferredKeys.has(key)) return; // /Pages and /Catalog written at end
-    if (
-      obj instanceof PDFStream ||
-      obj instanceof PDFInvalidObject ||
-      ref.generationNumber !== 0
-    ) {
+    if (obj instanceof PDFStream || obj instanceof PDFInvalidObject || ref.generationNumber !== 0) {
       // Free PDFStream objects (content streams, image XObjects, font byte
       // streams) — these are the memory-heavy ones. Keep dicts so
       // pdf-lib's page tree bookkeeping survives.
@@ -258,20 +246,15 @@ export async function streamFlow(
 
     // 3. Page loop (lazy — page is created on first node).
     let pageCount = 0;
-    let currentPage: ReturnType<PDFDocument["addPage"]> | undefined;
+    let currentPage: ReturnType<PDFDocument['addPage']> | undefined;
     let cursorY = contentTop;
 
     const startPage = (): void => {
       currentPage = pdf.addPage([size.width, size.height]);
       if (options.header) {
-        render(
-          options.header(throwingCtx(pageCount + 1)),
-          currentPage,
-          m.left,
-          size.height - m.top,
-          contentWidth,
-          { debug: options.debug }
-        );
+        render(options.header(throwingCtx(pageCount + 1)), currentPage, m.left, size.height - m.top, contentWidth, {
+          debug: options.debug,
+        });
       }
       cursorY = contentTop;
     };
@@ -279,14 +262,9 @@ export async function streamFlow(
     const closePage = async (): Promise<void> => {
       if (!currentPage) return;
       if (options.footer) {
-        render(
-          options.footer(throwingCtx(pageCount + 1)),
-          currentPage,
-          m.left,
-          m.bottom + footerHeight,
-          contentWidth,
-          { debug: options.debug }
-        );
+        render(options.footer(throwingCtx(pageCount + 1)), currentPage, m.left, m.bottom + footerHeight, contentWidth, {
+          debug: options.debug,
+        });
       }
       pageCount += 1;
 
@@ -304,7 +282,7 @@ export async function streamFlow(
           throw new Error(
             `[boxpdf streamFlow] new resource (${describeRef(obj)}, ref ${ref.objectNumber}) ` +
               `was registered after streamFlow started. Embed all fonts and ` +
-              `images BEFORE calling streamFlow.`
+              `images BEFORE calling streamFlow.`,
           );
         }
         await serializeRef(ref, obj);
@@ -319,7 +297,7 @@ export async function streamFlow(
       if (warnings && nodeSize.width > contentWidth + 0.5) {
         console.warn(
           `[boxpdf] top-level ${node.kind} measured ${nodeSize.width.toFixed(1)}pt — ` +
-            `exceeds page content area ${contentWidth.toFixed(1)}pt`
+            `exceeds page content area ${contentWidth.toFixed(1)}pt`,
         );
       }
 
@@ -329,8 +307,9 @@ export async function streamFlow(
         startPage();
       }
 
-      render(node, currentPage!, m.left, cursorY, contentWidth, {
-        debug: options.debug
+      assertDefined(currentPage);
+      render(node, currentPage, m.left, cursorY, contentWidth, {
+        debug: options.debug,
       });
       cursorY -= nodeSize.height;
     }
@@ -357,9 +336,9 @@ export async function streamFlow(
     const xrefStreamRef = ctx.nextRef();
     const xrefOffset = offset;
     xrefEntries.push({
-      kind: "uncompressed",
+      kind: 'uncompressed',
       objNum: xrefStreamRef.objectNumber,
-      offset: xrefOffset
+      offset: xrefOffset,
     });
 
     // Sort by objNum ascending (required by PDFCrossRefStream).
@@ -368,24 +347,17 @@ export async function streamFlow(
     const trailerDict = ctx.obj({
       Root: ctx.trailerInfo.Root,
       Info: ctx.trailerInfo.Info,
-      ID: ctx.trailerInfo.ID
+      ID: ctx.trailerInfo.ID,
     });
     const xrefStream = PDFCrossRefStream.create(trailerDict, true);
     for (const e of xrefEntries) {
-      if (e.kind === "uncompressed") {
+      if (e.kind === 'uncompressed') {
         xrefStream.addUncompressedEntry(PDFRef.of(e.objNum), e.offset);
       } else {
-        xrefStream.addCompressedEntry(
-          PDFRef.of(e.objNum),
-          PDFRef.of(e.objStmObjNum),
-          e.index
-        );
+        xrefStream.addCompressedEntry(PDFRef.of(e.objNum), PDFRef.of(e.objStmObjNum), e.index);
       }
     }
-    xrefStream.dict.set(
-      PDFName.of("Size"),
-      PDFNumber.of(ctx.largestObjectNumber + 1)
-    );
+    xrefStream.dict.set(PDFName.of('Size'), PDFNumber.of(ctx.largestObjectNumber + 1));
     await writeBytes(frameObject(xrefStreamRef, xrefStream));
 
     // 8. Trailer (just startxref + %%EOF — the dict lives inside the
@@ -415,9 +387,7 @@ export async function streamFlow(
  * `http.ServerResponse`) to a Web `WritableStream<Uint8Array>`.
  * Respects Node-side backpressure via the `drain` event.
  */
-export function nodeAdapter(
-  writable: NodeJS.WritableStream
-): WritableStream<Uint8Array> {
+export function nodeAdapter(writable: NodeJS.WritableStream): WritableStream<Uint8Array> {
   return new WritableStream<Uint8Array>({
     write(chunk: Uint8Array): Promise<void> {
       return new Promise<void>((resolve, reject) => {
@@ -425,13 +395,13 @@ export function nodeAdapter(
           if (err) reject(err);
         });
         if (flushed) resolve();
-        else writable.once("drain", () => resolve());
+        else writable.once('drain', () => resolve());
       });
     },
     close(): Promise<void> {
       return new Promise<void>((resolve, reject) => {
         writable.end(() => resolve());
-        writable.on("error", reject);
+        writable.on('error', reject);
       });
     },
     abort(reason: unknown): Promise<void> {
@@ -440,7 +410,7 @@ export function nodeAdapter(
         if (destroy) destroy(reason instanceof Error ? reason : new Error(String(reason)));
         resolve();
       });
-    }
+    },
   });
 }
 
@@ -458,15 +428,15 @@ function applyMetadata(pdf: PDFDocument, options: DocumentMetadata): void {
 function throwingCtx(pageNumber: number): StreamPageContext {
   return new Proxy({ pageNumber } satisfies StreamPageContext, {
     get(target, prop, receiver) {
-      if (prop === "totalPages") {
+      if (prop === 'totalPages') {
         throw new Error(
           "streamFlow doesn't know totalPages — the total page count " +
             "isn't knowable while streaming. Switch to renderFlow if you " +
-            "need 'Page X of Y' in headers/footers."
+            "need 'Page X of Y' in headers/footers.",
         );
       }
       return Reflect.get(target, prop, receiver);
-    }
+    },
   });
 }
 
@@ -482,7 +452,7 @@ function encodeAscii(s: string): Uint8Array {
 
 function headerBytes(): Uint8Array {
   // %PDF-1.7\n%<4 high bytes to mark this as binary>\n
-  const head = encodeAscii("%PDF-1.7\n");
+  const head = encodeAscii('%PDF-1.7\n');
   const marker = new Uint8Array([0x25, 0xff, 0xff, 0xff, 0xff, 0x0a]);
   const out = new Uint8Array(head.length + marker.length);
   out.set(head, 0);
@@ -500,10 +470,10 @@ function headerBytes(): Uint8Array {
 function isPageLocalRef(obj: PDFObject): boolean {
   if (obj instanceof PDFContentStream) return true;
   if (obj instanceof PDFDict) {
-    const type = obj.get(PDFName.of("Type"));
+    const type = obj.get(PDFName.of('Type'));
     if (type instanceof PDFName) {
       const s = type.toString();
-      if (s === "/Page" || s === "/Annot" || s === "/Pages") return true;
+      if (s === '/Page' || s === '/Annot' || s === '/Pages') return true;
     }
     // Dicts without an explicit /Type are conservatively allowed —
     // some annotation variants omit it. Truly suspicious objects
@@ -518,20 +488,20 @@ function isPageLocalRef(obj: PDFObject): boolean {
 
 function describeRef(obj: PDFObject): string {
   if (obj instanceof PDFDict) {
-    const t = obj.get(PDFName.of("Type"));
-    const s = obj.get(PDFName.of("Subtype"));
+    const t = obj.get(PDFName.of('Type'));
+    const s = obj.get(PDFName.of('Subtype'));
     const parts = [obj.constructor.name];
     if (t instanceof PDFName) parts.push(t.toString());
     if (s instanceof PDFName) parts.push(s.toString());
-    return parts.join(" ");
+    return parts.join(' ');
   }
   if (obj instanceof PDFStream) {
-    const t = obj.dict?.get?.(PDFName.of("Type"));
-    const s = obj.dict?.get?.(PDFName.of("Subtype"));
+    const t = obj.dict?.get?.(PDFName.of('Type'));
+    const s = obj.dict?.get?.(PDFName.of('Subtype'));
     const parts = [obj.constructor.name];
     if (t instanceof PDFName) parts.push(t.toString());
     if (s instanceof PDFName) parts.push(s.toString());
-    return parts.join(" ");
+    return parts.join(' ');
   }
   return obj.constructor.name;
 }

@@ -2,25 +2,14 @@
  * Generate the same documents via renderFlow + streamFlow, save both,
  * compare sizes and validity side by side.
  */
-import { writeFileSync, mkdirSync } from "node:fs";
-import { execSync } from "node:child_process";
-import { Writable } from "node:stream";
-import { PDFDocument, StandardFonts } from "pdf-lib";
-import {
-  PageSizes,
-  cleanTheme,
-  hex,
-  hline,
-  hstack,
-  renderFlow,
-  streamFlow,
-  text,
-  vstack,
-  pageInner,
-  type Node
-} from "../src/index.js";
 
-const OUT = new URL("../out/compare/", import.meta.url);
+import { execSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
+import { assertDefined } from '../src/assert';
+import { cleanTheme, hline, hstack, type Node, PageSizes, pageInner, renderFlow, streamFlow, text } from '../src/index';
+
+const OUT = new URL('../out/compare/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
 type Scenario = {
@@ -40,9 +29,9 @@ async function makeSimpleScenario(pageCount: number): Promise<{ pdf: PDFDocument
     for (let line = 0; line < 50; line++) {
       nodes.push(
         text(
-          `Line ${line.toString().padStart(2, "0")} of section ${i}. Lorem ipsum dolor sit amet, consectetur adipiscing elit.`,
-          { size: 10, font, width: INNER, margin: { top: 1, bottom: 1 } }
-        )
+          `Line ${line.toString().padStart(2, '0')} of section ${i}. Lorem ipsum dolor sit amet, consectetur adipiscing elit.`,
+          { size: 10, font, width: INNER, margin: { top: 1, bottom: 1 } },
+        ),
       );
     }
   }
@@ -62,12 +51,13 @@ async function makeWithHeaderFooter(): Promise<{
     nodes.push(
       hstack(
         { width: INNER, gap: 12, margin: { top: 2, bottom: 2 } },
-        text(`Row #${i.toString().padStart(3, "0")}`, { size: 11, font: bold, width: 90 }),
-        text(
-          "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.",
-          { size: 11, font, shrink: 1 }
-        )
-      )
+        text(`Row #${i.toString().padStart(3, '0')}`, { size: 11, font: bold, width: 90 }),
+        text('Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt.', {
+          size: 11,
+          font,
+          shrink: 1,
+        }),
+      ),
     );
   }
   return { pdf, nodes };
@@ -82,32 +72,34 @@ async function makeReceipt(): Promise<{ pdf: PDFDocument; nodes: Node[] }> {
   return {
     pdf,
     nodes: [
-      text("Order #18472", theme.type.h1),
-      text("Confirmation — May 14, 2026", theme.type.caption),
+      text('Order #18472', theme.type.h1),
+      text('Confirmation — May 14, 2026', theme.type.caption),
       hline(theme.hr),
-      ...[
-        ["Customer", "Ivan Stepanian"],
-        ["Item", "Wool socks × 2 — $28.00"],
-        ["Item", "Coffee mug × 1 — $18.00"],
-        ["Subtotal", "$46.00"],
-        ["Tax (8.75%)", "$4.03"],
-        ["Total", "$50.03"]
-      ].map(([label, value]) =>
+      ...(
+        [
+          ['Customer', 'Ivan Stepanian'],
+          ['Item', 'Wool socks × 2 — $28.00'],
+          ['Item', 'Coffee mug × 1 — $18.00'],
+          ['Subtotal', '$46.00'],
+          ['Tax (8.75%)', '$4.03'],
+          ['Total', '$50.03'],
+        ] as [string, string][]
+      ).map(([label, value]) =>
         hstack(
           { width: INNER, gap: 16, margin: { top: 4, bottom: 4 } },
-          text(label!, { ...theme.type.body, font: bold, width: 140 }),
-          text(value!, { ...theme.type.body, shrink: 1 })
-        )
-      )
-    ]
+          text(label, { ...theme.type.body, font: bold, width: 140 }),
+          text(value, { ...theme.type.body, shrink: 1 }),
+        ),
+      ),
+    ],
   };
 }
 
 const scenarios: Scenario[] = [
-  { name: "01-simple-5pages", build: () => makeSimpleScenario(5) },
-  { name: "02-simple-50pages", build: () => makeSimpleScenario(50) },
-  { name: "03-rows-shrink", build: () => makeWithHeaderFooter() },
-  { name: "04-receipt", build: () => makeReceipt() }
+  { name: '01-simple-5pages', build: () => makeSimpleScenario(5) },
+  { name: '02-simple-50pages', build: () => makeSimpleScenario(50) },
+  { name: '03-rows-shrink', build: () => makeWithHeaderFooter() },
+  { name: '04-receipt', build: () => makeReceipt() },
 ];
 
 interface Result {
@@ -138,11 +130,11 @@ async function runScenario(s: Scenario): Promise<Result> {
       next.set(collected, 0);
       next.set(chunk, collected.length);
       collected = next;
-    }
+    },
   });
   const { pageCount: sfPages } = await streamFlow(pdfSf, sink, nodesSf, {
     size: PageSizes.Letter,
-    margin: 36
+    margin: 36,
   });
   const sfPath = new URL(`./${s.name}-streamFlow.pdf`, OUT);
   writeFileSync(sfPath, collected);
@@ -160,13 +152,13 @@ async function runScenario(s: Scenario): Promise<Result> {
     rfPages,
     sfPages,
     rfValid,
-    sfValid
+    sfValid,
   };
 }
 
 function pdfinfoClean(p: URL): boolean {
   try {
-    const out = execSync(`pdfinfo ${p.pathname} 2>&1`, { encoding: "utf8" });
+    const out = execSync(`pdfinfo ${p.pathname} 2>&1`, { encoding: 'utf8' });
     return !/Syntax Error|Error \(/i.test(out);
   } catch {
     return false;
@@ -175,9 +167,12 @@ function pdfinfoClean(p: URL): boolean {
 
 function pdfinfoPages(p: URL): number {
   try {
-    const out = execSync(`pdfinfo ${p.pathname} 2>&1`, { encoding: "utf8" });
+    const out = execSync(`pdfinfo ${p.pathname} 2>&1`, { encoding: 'utf8' });
     const m = out.match(/Pages:\s+(\d+)/);
-    return m ? parseInt(m[1]!, 10) : -1;
+    if (!m) return -1;
+    const pagesStr = m[1];
+    assertDefined(pagesStr);
+    return parseInt(pagesStr, 10);
   } catch {
     return -1;
   }
@@ -190,17 +185,15 @@ async function main() {
     try {
       const r = await runScenario(s);
       results.push(r);
-      process.stdout.write("done\n");
+      process.stdout.write('done\n');
     } catch (e) {
       process.stdout.write(`FAILED: ${(e as Error).message}\n`);
     }
   }
 
-  console.log("\n" + "=".repeat(96));
-  console.log(
-    "scenario                  pages  renderFlow   streamFlow      delta    %    rfOK   sfOK"
-  );
-  console.log("-".repeat(96));
+  console.log(`\n${'='.repeat(96)}`);
+  console.log('scenario                  pages  renderFlow   streamFlow      delta    %    rfOK   sfOK');
+  console.log('-'.repeat(96));
   for (const r of results) {
     const pct = ((r.delta / r.renderFlowBytes) * 100).toFixed(1);
     const pagesStr = `${r.rfPages}/${r.sfPages}`.padStart(6);
@@ -210,10 +203,10 @@ async function main() {
         `${String(r.streamFlowBytes).padStart(9)} B  ` +
         `${String(r.delta).padStart(7)} B  ` +
         `${pct.padStart(5)}%  ` +
-        `${r.rfValid ? "  ✓ " : "  ✗ "}  ${r.sfValid ? "  ✓ " : "  ✗ "}`
+        `${r.rfValid ? '  ✓ ' : '  ✗ '}  ${r.sfValid ? '  ✓ ' : '  ✗ '}`,
     );
   }
-  console.log("=".repeat(96));
+  console.log('='.repeat(96));
   console.log(`\nOutput files in ${OUT.pathname}`);
 }
 

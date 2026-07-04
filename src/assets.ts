@@ -1,4 +1,4 @@
-import { StandardFonts, type PDFDocument, type PDFFont, type PDFImage } from "pdf-lib";
+import { type PDFDocument, type PDFFont, type PDFImage, StandardFonts } from 'pdf-lib';
 
 /** Path objects returned by glyphs — vector outlines for each glyph. */
 interface FontPath {
@@ -9,7 +9,7 @@ interface FontPath {
   quadraticCurveTo(cpx: number, cpy: number, x: number, y: number): void;
   bezierCurveTo(cp1x: number, cp1y: number, cp2x: number, cp2y: number, x: number, y: number): void;
   closePath(): void;
-  toFunction(): Function;
+  toFunction(): (ctx: unknown) => void;
   toSVG(): string;
 }
 
@@ -35,7 +35,7 @@ interface FontGlyphRun {
   positions: { xAdvance: number; yAdvance: number; xOffset: number; yOffset: number }[];
   script: string;
   language: string | null;
-  direction: "ltr" | "rtl" | null;
+  direction: 'ltr' | 'rtl' | null;
   features: object;
   advanceWidth: number;
   advanceHeight: number;
@@ -44,7 +44,7 @@ interface FontGlyphRun {
 
 /** SubsetStream for font subsetting. */
 interface FontSubsetStream {
-  on(eventType: "data" | "end", callback: (data: Uint8Array) => unknown): FontSubsetStream;
+  on(eventType: 'data' | 'end', callback: (data: Uint8Array) => unknown): FontSubsetStream;
 }
 
 /** Subset object for font subsetting. */
@@ -75,7 +75,7 @@ interface Font {
   characterSet: number[];
   availableFeatures: string[];
   cff: unknown;
-  ["OS/2"]: { sFamilyClass: number };
+  'OS/2': { sFamilyClass: number };
   head: { macStyle: { italic: boolean } };
   post: { isFixedPitch: boolean };
   glyphForCodePoint(codePoint: number): FontGlyph;
@@ -94,7 +94,12 @@ interface FontkitInstance {
 
 /** Type guard for pdf-lib's Fontkit interface. */
 function isFontkitInstance(value: unknown): value is FontkitInstance {
-  return typeof value === "object" && value !== null && "create" in value && typeof (value as Record<string, unknown>).create === "function";
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'create' in value &&
+    typeof (value as Record<string, unknown>).create === 'function'
+  );
 }
 
 export type AssetSource = string | Uint8Array | ArrayBuffer;
@@ -112,12 +117,22 @@ export interface StandardFontSet {
 }
 
 /** A built-in pdf-lib font family. No bytes are embedded — these ship with every PDF reader. */
-export type StandardFontFamily = "helvetica" | "times" | "courier";
+export type StandardFontFamily = 'helvetica' | 'times' | 'courier';
 
 const STANDARD_FONT_FAMILIES: Record<StandardFontFamily, [StandardFonts, StandardFonts, StandardFonts, StandardFonts]> = {
-  helvetica: [StandardFonts.Helvetica, StandardFonts.HelveticaBold, StandardFonts.HelveticaOblique, StandardFonts.HelveticaBoldOblique],
-  times: [StandardFonts.TimesRoman, StandardFonts.TimesRomanBold, StandardFonts.TimesRomanItalic, StandardFonts.TimesRomanBoldItalic],
-  courier: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique]
+  helvetica: [
+    StandardFonts.Helvetica,
+    StandardFonts.HelveticaBold,
+    StandardFonts.HelveticaOblique,
+    StandardFonts.HelveticaBoldOblique,
+  ],
+  times: [
+    StandardFonts.TimesRoman,
+    StandardFonts.TimesRomanBold,
+    StandardFonts.TimesRomanItalic,
+    StandardFonts.TimesRomanBoldItalic,
+  ],
+  courier: [StandardFonts.Courier, StandardFonts.CourierBold, StandardFonts.CourierOblique, StandardFonts.CourierBoldOblique],
 };
 
 /**
@@ -138,16 +153,13 @@ const STANDARD_FONT_FAMILIES: Record<StandardFontFamily, [StandardFonts, Standar
  *   // Serif for editorial documents:
  *   const theme = editorialTheme(await standardFonts(pdf, "times"));
  */
-export async function standardFonts(
-  pdf: PDFDocument,
-  family: StandardFontFamily = "helvetica"
-): Promise<StandardFontSet> {
+export async function standardFonts(pdf: PDFDocument, family: StandardFontFamily = 'helvetica'): Promise<StandardFontSet> {
   const [regular, bold, italic, boldItalic] = STANDARD_FONT_FAMILIES[family];
   return {
     font: await pdf.embedFont(regular),
     bold: await pdf.embedFont(bold),
     italic: await pdf.embedFont(italic),
-    boldItalic: await pdf.embedFont(boldItalic)
+    boldItalic: await pdf.embedFont(boldItalic),
   };
 }
 
@@ -165,12 +177,12 @@ const FONT_CACHE = new WeakMap<PDFDocument, Map<string, PDFFont>>();
  */
 function hashBytes(bytes: Uint8Array): string {
   let h = 0x811c9dc5;
-  for (let i = 0; i < bytes.length; i += 1) {
-    h ^= bytes[i]!;
+  for (const byte of bytes) {
+    h ^= byte;
     h = Math.imul(h, 0x01000193);
   }
   // Return as an 8-character hex string (32-bit → 16 hex chars, but we use 32 for collision safety)
-  return (h >>> 0).toString(16).padStart(8, "0");
+  return (h >>> 0).toString(16).padStart(8, '0');
 }
 
 /**
@@ -208,7 +220,7 @@ function bytesStartWith(bytes: Uint8Array, magic: number[]): boolean {
 function decompressWoff(bytes: Uint8Array): Uint8Array {
   const zlib = globalThis as { zlib?: { inflateSync: (buf: Uint8Array) => Uint8Array } };
   const inflate = zlib.zlib?.inflateSync;
-  if (!inflate) throw new Error("WOFF decompression requires a runtime with zlib.inflateSync");
+  if (!inflate) throw new Error('WOFF decompression requires a runtime with zlib.inflateSync');
   return inflate(bytes);
 }
 
@@ -216,21 +228,21 @@ function decompressWoff(bytes: Uint8Array): Uint8Array {
 function decompressWoff2(bytes: Uint8Array): Uint8Array {
   const brotli = globalThis as { brotli?: { decompress: (buf: Uint8Array) => Uint8Array } };
   const decompress = brotli.brotli?.decompress;
-  if (!decompress) throw new Error("WOFF2 decompression requires a runtime with brotli.decompress");
+  if (!decompress) throw new Error('WOFF2 decompression requires a runtime with brotli.decompress');
   return decompress(bytes);
 }
 
 async function readSource(source: AssetSource): Promise<Uint8Array> {
   if (source instanceof Uint8Array) return source;
   if (source instanceof ArrayBuffer) return new Uint8Array(source);
-  if (typeof source === "string") {
+  if (typeof source === 'string') {
     // 1) data: URLs are parsed inline.
-    if (source.startsWith("data:")) {
-      const comma = source.indexOf(",");
-      if (comma === -1) throw new Error("Malformed data URL");
+    if (source.startsWith('data:')) {
+      const comma = source.indexOf(',');
+      if (comma === -1) throw new Error('Malformed data URL');
       const header = source.slice(5, comma);
       const payload = source.slice(comma + 1);
-      if (header.includes(";base64")) {
+      if (header.includes(';base64')) {
         return decodeBase64(payload);
       }
       return new TextEncoder().encode(decodeURIComponent(payload));
@@ -249,28 +261,30 @@ async function readSource(source: AssetSource): Promise<Uint8Array> {
     if (/^[A-Za-z0-9+/=\s]+$/.test(source)) {
       return decodeBase64(source);
     }
-    throw new Error(
-      "Unrecognized asset source string. Pass a URL (http://, https://, data:), a base64 string, or a Uint8Array."
-    );
+    throw new Error('Unrecognized asset source string. Pass a URL (http://, https://, data:), a base64 string, or a Uint8Array.');
   }
-  throw new Error("Unsupported asset source — expected string URL/data URL/base64, Uint8Array, or ArrayBuffer.");
+  throw new Error('Unsupported asset source — expected string URL/data URL/base64, Uint8Array, or ArrayBuffer.');
 }
 
 function decodeBase64(input: string): Uint8Array {
-  const clean = input.replace(/\s+/g, "");
-  if (typeof atob === "function") {
+  const clean = input.replace(/\s+/g, '');
+  if (typeof atob === 'function') {
     const binary = atob(clean);
     const out = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
     return out;
   }
   // Node fallback — `Buffer` is global in Node.
-  const buf = (globalThis as { Buffer?: { from: (data: string, encoding: string) => { buffer: ArrayBuffer; byteOffset: number; byteLength: number } } }).Buffer;
+  const buf = (
+    globalThis as {
+      Buffer?: { from: (data: string, encoding: string) => { buffer: ArrayBuffer; byteOffset: number; byteLength: number } };
+    }
+  ).Buffer;
   if (buf) {
-    const b = buf.from(clean, "base64");
+    const b = buf.from(clean, 'base64');
     return new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
   }
-  throw new Error("No base64 decoder available in this runtime.");
+  throw new Error('No base64 decoder available in this runtime.');
 }
 
 /**
@@ -287,7 +301,7 @@ export async function loadImage(pdf: PDFDocument, source: AssetSource): Promise<
   const bytes = await readSource(source);
   if (bytesStartWith(bytes, PNG_MAGIC)) return pdf.embedPng(bytes);
   if (bytesStartWith(bytes, JPEG_MAGIC)) return pdf.embedJpg(bytes);
-  throw new Error("loadImage: unsupported format — only PNG and JPEG are recognized.");
+  throw new Error('loadImage: unsupported format — only PNG and JPEG are recognized.');
 }
 
 export interface LoadFontOptions {
@@ -349,11 +363,7 @@ export interface LoadFontOptions {
  *     width: 75,
  *   });
  */
-export async function loadFont(
-  pdf: PDFDocument,
-  source: AssetSource,
-  options: LoadFontOptions = {}
-): Promise<PDFFont> {
+export async function loadFont(pdf: PDFDocument, source: AssetSource, options: LoadFontOptions = {}): Promise<PDFFont> {
   let bytes = await readSource(source);
 
   // Decompress WOFF / WOFF2 to raw TTF if needed.
@@ -372,9 +382,9 @@ export async function loadFont(
   // Custom fonts require fontkit; dynamic-imported so it only loads when this
   // helper is actually called (keeps the core bundle slim for users who only
   // use the built-in StandardFonts).
-  const fontkitMod = (await import("@pdf-lib/fontkit")) as { default?: unknown };
+  const fontkitMod = (await import('@pdf-lib/fontkit')) as { default?: unknown };
   const rawFontkit = fontkitMod.default ?? fontkitMod;
-  if (!isFontkitInstance(rawFontkit)) throw new Error("@pdf-lib/fontkit module is missing create method");
+  if (!isFontkitInstance(rawFontkit)) throw new Error('@pdf-lib/fontkit module is missing create method');
   pdf.registerFontkit(rawFontkit);
 
   // For variable fonts with axis selection, use fontkit to pick the right face.
@@ -383,15 +393,15 @@ export async function loadFont(
     const font = fontkit.create(bytes);
     // Build a postscriptName hint from axis values if possible.
     const postscriptName = selectVariableFontFace(font, options);
-    if (typeof postscriptName === "string") {
+    if (typeof postscriptName === 'string') {
       embedOptions.customName = postscriptName;
     }
   }
 
   // Build a cache key from bytes + embed options + axis values.
-  const featureKey = options.features ? JSON.stringify(options.features) : "";
-  const axisKey = [options.weight, options.width, options.slant].join(",");
-  const cacheKey = `${hashBytes(bytes)}|${embedOptions.customName ?? ""}|${embedOptions.subset ?? true}|${featureKey}|${axisKey}`;
+  const featureKey = options.features ? JSON.stringify(options.features) : '';
+  const axisKey = [options.weight, options.width, options.slant].join(',');
+  const cacheKey = `${hashBytes(bytes)}|${embedOptions.customName ?? ''}|${embedOptions.subset ?? true}|${featureKey}|${axisKey}`;
   const cached = getCachedFont(pdf, cacheKey);
   if (cached) return cached;
 
@@ -427,7 +437,7 @@ function selectVariableFontFace(font: Font, options: LoadFontOptions): string | 
   if (!postscript) return undefined;
 
   // Build a candidate name from the axes.
-  const baseName = postscript.split("-")[0];
+  const baseName = postscript.split('-')[0];
   if (!baseName) return undefined;
   const parts: string[] = [baseName]; // Base family name
 
@@ -443,15 +453,15 @@ function selectVariableFontFace(font: Font, options: LoadFontOptions): string | 
   }
 
   if (slant === 1) {
-    parts.push("Italic");
+    parts.push('Italic');
   }
 
-  const candidate = parts.join("-");
+  const candidate = parts.join('-');
 
   // Try to get the font with this postscriptName.
   // If it exists, return it; otherwise fall through to let pdf-lib handle it.
   const fontWithGetFont = font as Font & { getFont?: (name: string) => Font };
-  if (typeof fontWithGetFont.getFont === "function") {
+  if (typeof fontWithGetFont.getFont === 'function') {
     try {
       const matched = fontWithGetFont.getFont(candidate);
       if (matched) return candidate;
@@ -467,16 +477,16 @@ function selectVariableFontFace(font: Font, options: LoadFontOptions): string | 
  * Map a numeric weight value to a common weight name.
  */
 function weightToName(weight: number): string | undefined {
-  if (weight <= 100) return "Thin";
-  if (weight <= 200) return "ExtraLight";
-  if (weight <= 300) return "Light";
-  if (weight <= 350) return "Regular";
-  if (weight <= 400) return "Regular";
-  if (weight <= 500) return "Medium";
-  if (weight <= 600) return "SemiBold";
-  if (weight <= 700) return "Bold";
-  if (weight <= 800) return "ExtraBold";
-  if (weight <= 900) return "Black";
+  if (weight <= 100) return 'Thin';
+  if (weight <= 200) return 'ExtraLight';
+  if (weight <= 300) return 'Light';
+  if (weight <= 350) return 'Regular';
+  if (weight <= 400) return 'Regular';
+  if (weight <= 500) return 'Medium';
+  if (weight <= 600) return 'SemiBold';
+  if (weight <= 700) return 'Bold';
+  if (weight <= 800) return 'ExtraBold';
+  if (weight <= 900) return 'Black';
   return undefined;
 }
 
@@ -484,14 +494,14 @@ function weightToName(weight: number): string | undefined {
  * Map a numeric width value to a common width name.
  */
 function widthToName(width: number): string | undefined {
-  if (width <= 50) return "UltraCondensed";
-  if (width <= 62) return "ExtraCondensed";
-  if (width <= 75) return "Condensed";
-  if (width <= 87) return "SemiCondensed";
-  if (width <= 100) return "Regular";
-  if (width <= 112) return "SemiExpanded";
-  if (width <= 125) return "Expanded";
-  if (width <= 150) return "ExtraExpanded";
+  if (width <= 50) return 'UltraCondensed';
+  if (width <= 62) return 'ExtraCondensed';
+  if (width <= 75) return 'Condensed';
+  if (width <= 87) return 'SemiCondensed';
+  if (width <= 100) return 'Regular';
+  if (width <= 112) return 'SemiExpanded';
+  if (width <= 125) return 'Expanded';
+  if (width <= 150) return 'ExtraExpanded';
   return undefined;
 }
 
@@ -500,9 +510,6 @@ function widthToName(width: number): string | undefined {
  * remains as a backwards-compatible alias and will be removed in a future
  * major release.
  */
-export async function embedFont(
-  pdf: PDFDocument,
-  options: { source: AssetSource; subset?: boolean }
-): Promise<PDFFont> {
+export async function embedFont(pdf: PDFDocument, options: { source: AssetSource; subset?: boolean }): Promise<PDFFont> {
   return loadFont(pdf, options.source, { subset: options.subset });
 }

@@ -3,21 +3,14 @@
  * measurement once in this isolated process, prints a single JSON
  * line. Spawned by scripts/bench-memory.ts.
  */
-import { PDFDocument, StandardFonts, type PDFFont } from "pdf-lib";
-import {
-  PageSizes,
-  renderFlow,
-  streamFlow,
-  text,
-  pageInner,
-  type Node
-} from "../src/index.js";
+import { PDFDocument, type PDFFont, StandardFonts } from 'pdf-lib';
+import { type Node, PageSizes, pageInner, renderFlow, streamFlow, text } from '../src/index';
 
-const mode = process.argv[2] as "renderFlow" | "streamFlow";
-const pages = parseInt(process.argv[3] ?? "0", 10);
+const mode = process.argv[2] as 'renderFlow' | 'streamFlow';
+const pages = parseInt(process.argv[3] ?? '0', 10);
 
 if (!mode || !pages) {
-  console.error("usage: bench-worker.ts <renderFlow|streamFlow> <pages>");
+  console.error('usage: bench-worker.ts <renderFlow|streamFlow> <pages>');
   process.exit(1);
 }
 
@@ -29,10 +22,10 @@ function buildNodes(pageCount: number, font: PDFFont, bold: PDFFont): Node[] {
     for (let line = 0; line < 50; line++) {
       out.push(
         text(
-          `Line ${line.toString().padStart(2, "0")}: Lorem ipsum dolor sit amet, ` +
+          `Line ${line.toString().padStart(2, '0')}: Lorem ipsum dolor sit amet, ` +
             `consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.`,
-          { size: 10, font, width: INNER, margin: { top: 1, bottom: 1 } }
-        )
+          { size: 10, font, width: INNER, margin: { top: 1, bottom: 1 } },
+        ),
       );
     }
   }
@@ -56,7 +49,7 @@ const t0 = performance.now();
 let outputBytes = 0;
 
 try {
-  if (mode === "renderFlow") {
+  if (mode === 'renderFlow') {
     await renderFlow(pdf, nodes, { size: PageSizes.Letter, margin: 36 });
     const out = await pdf.save();
     outputBytes = out.byteLength;
@@ -64,7 +57,7 @@ try {
     const sink = new WritableStream<Uint8Array>({
       write(chunk) {
         outputBytes += chunk.length;
-      }
+      },
     });
     await streamFlow(pdf, sink, nodes, { size: PageSizes.Letter, margin: 36 });
   }
@@ -82,6 +75,6 @@ console.log(
     peakKB: Math.round(peakHeap / 1024),
     deltaKB: Math.round((peakHeap - baseline.heapUsed) / 1024),
     outputKB: Math.round(outputBytes / 1024),
-    millis: Math.round(millis)
-  })
+    millis: Math.round(millis),
+  }),
 );

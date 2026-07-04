@@ -5,12 +5,13 @@
  * Standard Helvetica (no font embedding) to keep it apples-to-apples
  * with the pdf-lib path.
  */
-import React from "react";
-import { Document, Page, Text, View, renderToBuffer } from "@react-pdf/renderer";
 
-const pages = parseInt(process.argv[2] ?? "0", 10);
+import { Document, Page, renderToBuffer, Text, View } from '@react-pdf/renderer';
+import React from 'react';
+
+const pages = parseInt(process.argv[2] ?? '0', 10);
 if (!pages) {
-  console.error("usage: bench-worker-rpdf.tsx <pages>");
+  console.error('usage: bench-worker-rpdf.tsx <pages>');
   process.exit(1);
 }
 
@@ -23,22 +24,18 @@ function buildElement(pageCount: number) {
         React.createElement(
           Text,
           { key: `l${l}`, style: { fontSize: 10, marginVertical: 1 } },
-          `Line ${l.toString().padStart(2, "0")}: Lorem ipsum dolor sit amet, ` +
-            `consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.`
-        )
+          `Line ${l.toString().padStart(2, '0')}: Lorem ipsum dolor sit amet, ` +
+            `consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.`,
+        ),
       );
     }
     sections.push(
       React.createElement(
         Page,
-        { key: `p${i}`, size: "LETTER", style: { padding: 36 } },
-        React.createElement(
-          Text,
-          { style: { fontSize: 16, fontWeight: "bold", marginBottom: 8 } },
-          `Section ${i}`
-        ),
-        React.createElement(View, null, lines)
-      )
+        { key: `p${i}`, size: 'LETTER', style: { padding: 36 } },
+        React.createElement(Text, { style: { fontSize: 16, fontWeight: 'bold', marginBottom: 8 } }, `Section ${i}`),
+        React.createElement(View, null, lines),
+      ),
     );
   }
   return React.createElement(Document, null, sections);
@@ -69,11 +66,11 @@ const millis = performance.now() - t0;
 console.log(
   JSON.stringify({
     pages,
-    mode: "react-pdf",
+    mode: 'react-pdf',
     baselineKB: Math.round(baseline.heapUsed / 1024),
     peakKB: Math.round(peakHeap / 1024),
     deltaKB: Math.round((peakHeap - baseline.heapUsed) / 1024),
     outputKB: Math.round(outputBytes / 1024),
-    millis: Math.round(millis)
-  })
+    millis: Math.round(millis),
+  }),
 );

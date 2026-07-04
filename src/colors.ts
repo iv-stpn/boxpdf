@@ -1,4 +1,5 @@
-import type { RGB } from "./types.js";
+import { assertDefined } from './assert';
+import type { RGB } from './types';
 
 /**
  * Build an RGB color from 0–255 channel values. Easier to read than the
@@ -12,11 +13,15 @@ export function rgb255(r: number, g: number, b: number): RGB {
  * Parse a 3- or 6-digit hex color (`#fff`, `#000000`, with or without #).
  */
 export function hex(value: string): RGB {
-  const clean = value.replace(/^#/, "").trim();
+  const clean = value.replace(/^#/, '').trim();
   if (clean.length === 3) {
-    const r = parseInt(clean[0]! + clean[0]!, 16);
-    const g = parseInt(clean[1]! + clean[1]!, 16);
-    const b = parseInt(clean[2]! + clean[2]!, 16);
+    const [c0, c1, c2] = clean;
+    assertDefined(c0);
+    assertDefined(c1);
+    assertDefined(c2);
+    const r = parseInt(c0 + c0, 16);
+    const g = parseInt(c1 + c1, 16);
+    const b = parseInt(c2 + c2, 16);
     return { r: r / 255, g: g / 255, b: b / 255 };
   }
   if (clean.length === 6) {
@@ -29,10 +34,10 @@ export function hex(value: string): RGB {
 }
 
 export const Colors = {
-  black: hex("#000000"),
-  white: hex("#ffffff"),
-  ink: hex("#15171a"),
-  muted: hex("#6b7280"),
-  border: hex("#e5e7eb"),
-  surface: hex("#fafbfc")
+  black: hex('#000000'),
+  white: hex('#ffffff'),
+  ink: hex('#15171a'),
+  muted: hex('#6b7280'),
+  border: hex('#e5e7eb'),
+  surface: hex('#fafbfc'),
 } as const;
