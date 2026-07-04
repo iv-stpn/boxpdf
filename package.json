@@ -1,7 +1,7 @@
 {
   "name": "boxpdf",
   "version": "1.9.0",
-  "mcpName": "io.github.earonesty/boxpdf",
+  "mcpName": "io.github.iv-stpn/boxpdf",
   "description": "Tiny box-layout DSL over pdf-lib. Flexbox-lite for server-side PDF generation in any JS runtime (Node, Cloudflare Workers, Deno, browsers).",
   "keywords": [
     "pdf",
@@ -16,16 +16,16 @@
   ],
   "license": "MIT",
   "author": {
-    "name": "Erik Aronesty",
-    "email": "erik@q32.com"
+    "name": "Ivan Stepanian",
+    "email": "iv.stpn@gmail.com"
   },
-  "homepage": "https://github.com/earonesty/boxpdf#readme",
+  "homepage": "https://github.com/iv-stpn/boxpdf",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/earonesty/boxpdf.git"
+    "url": "git+https://github.com/iv-stpn/boxpdf.git"
   },
   "bugs": {
-    "url": "https://github.com/earonesty/boxpdf/issues"
+    "url": "https://github.com/iv-stpn/boxpdf/issues"
   },
   "type": "module",
   "main": "./dist/index.cjs",

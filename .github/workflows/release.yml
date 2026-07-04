@@ -12,7 +12,7 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     # `id-token: write` is required for npm's OIDC-based trusted publishing
-    # (configured via `npm trust github boxpdf --repo earonesty/boxpdf
+    # (configured via `npm trust github boxpdf --repo iv-stpn/boxpdf
     # --file release.yml`). With OIDC there's no NPM_TOKEN secret — the
     # job mints a short-lived token by proving its identity to npm.
     permissions:

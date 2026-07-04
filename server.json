@@ -1,11 +1,11 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.earonesty/boxpdf",
+  "name": "io.github.iv-stpn/boxpdf",
   "title": "boxpdf",
   "description": "Resource-only MCP server with docs and templates for the boxpdf TypeScript PDF layout library.",
-  "websiteUrl": "https://earonesty.github.io/boxpdf/",
+  "websiteUrl": "https://iv-stpn.github.io/boxpdf/",
   "repository": {
-    "url": "https://github.com/earonesty/boxpdf",
+    "url": "https://github.com/iv-stpn/boxpdf",
     "source": "github"
   },
   "version": "1.0.3",

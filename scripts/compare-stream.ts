@@ -86,7 +86,7 @@ async function makeReceipt(): Promise<{ pdf: PDFDocument; nodes: Node[] }> {
       text("Confirmation — May 14, 2026", theme.type.caption),
       hline(theme.hr),
       ...[
-        ["Customer", "Erik Aronesty"],
+        ["Customer", "Ivan Stepanian"],
         ["Item", "Wool socks × 2 — $28.00"],
         ["Item", "Coffee mug × 1 — $18.00"],
         ["Subtotal", "$46.00"],
